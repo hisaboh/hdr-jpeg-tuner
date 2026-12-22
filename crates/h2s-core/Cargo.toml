@@ -1,0 +1,12 @@
+[package]
+name = "h2s-core"
+version.workspace = true
+edition.workspace = true
+description = "Ultra HDR (JPEG + gain map) decode/encode and HDR->SDR tone mapping"
+
+[dependencies]
+zune-jpeg = "0.5"
+zune-core = "0.5"
+jpeg-encoder = "0.6"
+rayon = "1"
+thiserror = "2"

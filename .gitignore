@@ -1,0 +1,19 @@
+# build output
+target/
+node_modules/
+__pycache__/
+.venv/
+app/src-tauri/gen/
+
+# photos and generated images (not part of the source)
+sample/
+out/
+out_auto/
+spikes/*/ui/img/
+*.JPG
+*.jpg
+*.jpeg
+hdr2sdr.json
+
+.DS_Store
+spikes/*/src-tauri/gen/

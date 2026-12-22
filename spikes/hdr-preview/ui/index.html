@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>HDR Preview Spike</title>
+<style>
+  :root { color-scheme: dark; }
+  body { margin:0; background:#000; color:#ddd; font:13px/1.5 -apple-system, "Segoe UI", "Hiragino Sans", "Yu Gothic UI", sans-serif; }
+  header { position:sticky; top:0; z-index:2; background:#111; border-bottom:1px solid #333; padding:8px 12px; display:flex; flex-wrap:wrap; gap:16px; align-items:center; }
+  header b { color:#e8b04a; }
+  button { background:#222; color:#ddd; border:1px solid #444; border-radius:4px; padding:4px 10px; font:inherit; cursor:pointer; }
+  button.on { border-color:#e8b04a; color:#e8b04a; }
+  .env span { margin-right:14px; }
+  .ok { color:#6c6; } .ng { color:#e66; }
+  section { padding:10px 12px 20px; }
+  h2 { font-size:14px; margin:6px 0; }
+  .row { display:grid; grid-template-columns:repeat(4, 1fr); gap:6px; }
+  figure { margin:0; background:#000; }
+  figure img { width:100%; display:block; }
+  figcaption { padding:4px 2px; color:#aaa; }
+  figcaption b { color:#ddd; }
+  body.limit-standard img { dynamic-range-limit: standard; }
+  body.limit-nolimit img { dynamic-range-limit: no-limit; }
+  .white { display:flex; gap:6px; align-items:stretch; margin-top:6px; }
+  .white div { flex:1; padding:14px; text-align:center; background:#fff; color:#000; }
+  p.note { color:#999; margin:4px 0 0; }
+</style>
+</head>
+<body class="limit-nolimit">
+<header>
+  <div class="env" id="env"></div>
+  <div>dynamic-range-limit：
+    <button data-limit="nolimit" class="on">no-limit（HDRで表示）</button>
+    <button data-limit="standard">standard（SDRに制限）</button>
+  </div>
+</header>
+
+<section>
+  <p class="note">見方：HDR表示ができていれば、<b>Ultra HDR</b> の列だけハイライト（看板・照明・白い皿）が、下の白い帯（SDRの白）より明るく光って見えます。
+  「SDRだけ」の列と見た目が同じなら、HDRでは表示されていません。上のボタンで standard に切り替えると、Ultra HDR の列も SDR と同じ明るさに落ちるはずです。</p>
+  <div class="white"><div>SDRの白（#FFFFFF）</div><div>SDRの白（#FFFFFF）</div><div>SDRの白（#FFFFFF）</div><div>SDRの白（#FFFFFF）</div></div>
+</section>
+
+<section id="list"></section>
+
+<script>
+const IMAGES = ["BF_00344", "BF_00318"];
+const COLS = [
+  ["camera_sdr",   "SDRだけ", "カメラのSDR（ゲインマップなし）"],
+  ["original",     "Ultra HDR", "元のファイル（カメラのSDR＋ゲインマップ、フル解像度）"],
+  ["mertens_uhdr", "Ultra HDR", "このツールの出力：Mertensのベース＋新しいゲインマップ（2400px）"],
+  ["gain50",       "Ultra HDR", "元のファイルのゲインを50%に弱めたもの"],
+];
+const ROW2 = [["mertens_sdr", "SDRだけ", "Mertensの結果（ゲインマップなし）"]];
+
+document.getElementById("list").innerHTML = IMAGES.map(n => `
+  <h2>${n}</h2>
+  <div class="row">${COLS.map(([id, kind, desc]) => `
+    <figure><img src="img/${n}_${id}.jpg" alt=""><figcaption><b>${kind}</b>：${desc}</figcaption></figure>`).join("")}
+  </div>
+  <div class="row" style="margin-top:6px">${ROW2.map(([id, kind, desc]) => `
+    <figure><img src="img/${n}_${id}.jpg" alt=""><figcaption><b>${kind}</b>：${desc}</figcaption></figure>`).join("")}
+  </div>`).join("");
+
+const yes = (v) => v ? `<b class="ok">はい</b>` : `<b class="ng">いいえ</b>`;
+function env() {
+  const hdrScreen = matchMedia("(dynamic-range: high)").matches;
+  const supportsLimit = CSS.supports("dynamic-range-limit", "no-limit");
+  const engine = /Edg\//.test(navigator.userAgent) ? "WebView2 / Edge (Chromium)"
+    : /Chrome\//.test(navigator.userAgent) ? "Chromium" : /AppleWebKit/.test(navigator.userAgent) ? "WebKit" : "不明";
+  document.getElementById("env").innerHTML =
+    `<span>エンジン：<b>${engine}</b></span>` +
+    `<span>画面がHDR対応と判定：${yes(hdrScreen)}</span>` +
+    `<span>CSS dynamic-range-limit 対応：${yes(supportsLimit)}</span>` +
+    `<span title="${navigator.userAgent}">UA（マウスを乗せると表示）</span>`;
+  console.log("[spike]", JSON.stringify({ engine, hdrScreen, supportsLimit, ua: navigator.userAgent }));
+}
+env();
+matchMedia("(dynamic-range: high)").addEventListener?.("change", env);
+
+document.querySelectorAll("[data-limit]").forEach(b => b.onclick = () => {
+  document.body.className = "limit-" + b.dataset.limit;
+  document.querySelectorAll("[data-limit]").forEach(x => x.classList.toggle("on", x === b));
+});
+</script>
+</body>
+</html>

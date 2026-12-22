@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>HDR → SDR トーンマッピング比較</title>
+<style>
+  :root { color-scheme: dark; --bg:#111; --panel:#1b1b1b; --line:#2c2c2c; --fg:#ddd; --mute:#888; --acc:#e8b04a; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--fg); font:13px/1.4 -apple-system, "Hiragino Sans", sans-serif; display:grid; grid-template-columns: 200px 1fr; height:100vh; }
+  nav { border-right:1px solid var(--line); overflow:auto; padding:8px; }
+  nav button { display:block; width:100%; text-align:left; background:none; border:0; color:var(--fg); padding:6px 8px; border-radius:4px; cursor:pointer; font:inherit; }
+  nav button small { color:var(--mute); }
+  nav button.on { background:#333; color:var(--acc); }
+  main { display:flex; flex-direction:column; min-width:0; }
+  header { display:flex; gap:12px; align-items:center; padding:8px 12px; border-bottom:1px solid var(--line); flex-wrap:wrap; }
+  header label { color:var(--mute); }
+  select, header button { background:var(--panel); color:var(--fg); border:1px solid var(--line); border-radius:4px; padding:4px 6px; font:inherit; }
+  header button.on { border-color:var(--acc); color:var(--acc); }
+  .stage { flex:1; display:flex; gap:4px; min-height:0; padding:4px; }
+  .pane { flex:1; overflow:auto; position:relative; background:#000; }
+  .pane img, .pane canvas { display:block; max-width:100%; max-height:100%; margin:auto; }
+  .pane.zoom img, .pane.zoom canvas { max-width:none; max-height:none; }
+  #k { vertical-align:middle; width:160px; }
+  .warn { background:#5a2a00; color:#ffd9a8; padding:6px 12px; }
+  .tag { position:sticky; top:0; left:0; display:inline-block; background:rgba(0,0,0,.7); padding:3px 8px; font-size:12px; z-index:1; }
+  .grid { flex:1; overflow:auto; display:grid; grid-template-columns:repeat(auto-fill,minmax(360px,1fr)); gap:6px; padding:6px; }
+  .grid figure { margin:0; cursor:pointer; }
+  .grid img { width:100%; display:block; }
+  .grid figcaption { padding:3px 0; color:var(--mute); }
+  .hint { color:var(--mute); margin-left:auto; }
+</style>
+</head>
+<body>
+<nav id="imgs"></nav>
+<main>
+  <header>
+    <span><button data-mode="split">左右比較</button> <button data-mode="single">単体</button> <button data-mode="grid">一覧</button></span>
+    <label>A <select id="a"></select></label>
+    <label class="b">B <select id="b"></select></label>
+    <label title="0% = カメラのSDR、100% = 選んだ手法の結果（明るさの段数で混ぜる）">SDR適用度 <input type="range" id="k" min="0" max="125" step="5" value="100"> <output id="kv">100%</output></label>
+    <span id="info"></span>
+    <span class="hint">←→ 画像 / 1-9,0 手法A / Space A⇔B入替 / [ ] 適用度±25% / クリック 等倍</span>
+  </header>
+  <div class="warn" id="warn" hidden>SDR適用度の計算には画素の読み取りが必要です。file:// では読み取れないので、プロジェクトのルートで <code>python3 -m http.server 8000</code> を実行し、http://localhost:8000/out/ を開いてください。</div>
+  <div class="stage" id="stage"></div>
+</main>
+<script>
+const M = /*MANIFEST*/null;
+const methods = [...M.methods];
+{ const orig = {id:"original", label:"元のUltra HDR ゲイン100% (HDR表示環境で確認)", hdr:true};
+  const i = methods.findIndex(m => m.hdr);
+  i < 0 ? methods.push(orig) : methods.splice(i, 0, orig); }
+let st = { img:0, a:"guided", b:"camera_sdr", mode:"split", zoom:false, k:100 };
+if (!methods.find(m=>m.id===st.a)) st.a = methods[1].id;
+
+const $ = s => document.querySelector(s);
+const src = (img, id) => id === "original" ? img.original : `${img.name}/${id}.jpg`;
+const label = id => methods.find(m=>m.id===id)?.label ?? id;
+
+for (const sel of [$("#a"), $("#b")])
+  sel.innerHTML = methods.map(m=>`<option value="${m.id}">${m.id} — ${m.label}</option>`).join("");
+$("#a").onchange = e => { st.a = e.target.value; render(); };
+$("#b").onchange = e => { st.b = e.target.value; render(); };
+document.querySelectorAll("[data-mode]").forEach(b => b.onclick = () => { st.mode = b.dataset.mode; render(); });
+
+// ---- SDR strength: log-domain blend between camera SDR (0%) and the method result (100%)
+const EPS = 1/64, LO = Math.log2(EPS), HI = Math.log2(1 + EPS), NQ = 4096;
+const s2l = v => v <= 0.04045 ? v/12.92 : ((v+0.055)/1.055)**2.4;
+const l2s = v => v <= 0.0031308 ? v*12.92 : 1.055*v**(1/2.4) - 0.055;
+const LOG = new Float32Array(256).map((_, i) => Math.log2(s2l(i/255) + EPS));
+const ENC = new Uint8ClampedArray(NQ).map((_, i) => 255 * l2s(Math.max(0, 2 ** (LO + (HI-LO)*i/(NQ-1)) - EPS)) + 0.5);
+const blendable = id => { const m = methods.find(x => x.id === id); return m && !m.hdr && !["camera_sdr","gainmap"].includes(id); };
+const pixCache = new Map();
+function pixels(url) {
+  if (pixCache.has(url)) { const p = pixCache.get(url); pixCache.delete(url); pixCache.set(url, p); return p; }
+  if (pixCache.size >= 8) pixCache.delete(pixCache.keys().next().value);  // keep memory bounded (LRU)
+  if (!pixCache.has(url)) pixCache.set(url, new Promise((ok, ng) => {
+    const im = new Image(); im.onerror = ng;
+    im.onload = () => { const c = new OffscreenCanvas(im.width, im.height), x = c.getContext("2d");
+      x.drawImage(im, 0, 0);
+      try { ok(x.getImageData(0, 0, im.width, im.height)); } catch (e) { ng(e); } };
+    im.src = url; }));
+  return pixCache.get(url);
+}
+async function drawBlend(cv) {
+  const img = M.images[st.img], id = cv.dataset.id, t = st.k / 100;
+  try {
+    const [a, b] = await Promise.all([pixels(src(img, "camera_sdr")), pixels(src(img, id))]);
+    if (cv.width !== b.width) { cv.width = b.width; cv.height = b.height; }
+    const out = new ImageData(b.width, b.height), A = a.data, B = b.data, O = out.data, sc = (NQ-1)/(HI-LO);
+    for (let i = 0; i < O.length; i += 4) {
+      for (let c = 0; c < 3; c++) {
+        const la = LOG[A[i+c]], v = la + t * (LOG[B[i+c]] - la);
+        O[i+c] = ENC[Math.min(NQ-1, Math.max(0, Math.round((v - LO) * sc)))];
+      }
+      O[i+3] = 255;
+    }
+    cv.getContext("2d").putImageData(out, 0, 0);
+  } catch (e) {
+    $("#warn").hidden = false;
+    const im = document.createElement("img"); im.src = src(img, id); cv.replaceWith(im); bindZoom();
+  }
+}
+const updateBlends = () => { $("#kv").textContent = st.k + "%"; document.querySelectorAll("canvas[data-id]").forEach(drawBlend);
+  document.querySelectorAll(".tag[data-k]").forEach(t => t.querySelector("b").textContent = st.k + "%"); };
+$("#k").oninput = e => { st.k = +e.target.value; updateBlends(); };
+
+function pane(img, id) {
+  const t = img.timings?.[id];
+  const bl = blendable(id);
+  const body = bl ? `<canvas data-id="${id}"></canvas>` : `<img src="${src(img,id)}">`;
+  return `<div class="pane ${st.zoom?"zoom":""}"><span class="tag" ${bl?"data-k":""}>${id} — ${label(id)}${t!=null?` (${t}s)`:""}${bl?` / 適用度 <b>${st.k}%</b>`:""}</span>${body}</div>`;
+}
+
+function render() {
+  const img = M.images[st.img];
+  $("#imgs").innerHTML = M.images.map((m,i)=>`<button class="${i===st.img?"on":""}" data-i="${i}">${m.name}<br><small>headroom ${m.headroom} stops</small></button>`).join("");
+  $("#imgs").querySelectorAll("button").forEach(b => b.onclick = () => { st.img = +b.dataset.i; render(); });
+  document.querySelectorAll("[data-mode]").forEach(b => b.classList.toggle("on", b.dataset.mode===st.mode));
+  $("#a").value = st.a; $("#b").value = st.b;
+  $(".b").style.display = st.mode === "split" ? "" : "none";
+  $("#info").textContent = `${img.name}  headroom ${img.headroom} stops`;
+  const stage = $("#stage");
+  if (st.mode === "grid") {
+    stage.className = "grid";
+    stage.innerHTML = methods.map(m=>`<figure data-id="${m.id}"><img loading="lazy" src="${src(img,m.id)}"><figcaption>${m.id} — ${m.label}</figcaption></figure>`).join("");
+    stage.querySelectorAll("figure").forEach(f => f.onclick = () => { st.a = f.dataset.id; st.mode = "single"; render(); });
+    return;
+  }
+  stage.className = "stage";
+  stage.innerHTML = st.mode === "split" ? pane(img, st.a) + pane(img, st.b) : pane(img, st.a);
+  bindZoom();
+  updateBlends();
+}
+
+function bindZoom() {
+  const panes = [...document.querySelectorAll(".pane")];
+  panes.forEach(p => {
+    p.querySelector("img, canvas").onclick = ev => {
+      const r = ev.target.getBoundingClientRect();
+      const fx = (ev.clientX - r.left) / r.width, fy = (ev.clientY - r.top) / r.height;
+      st.zoom = !st.zoom; render();
+      if (st.zoom) requestAnimationFrame(() => document.querySelectorAll(".pane").forEach(q => {
+        const im = q.querySelector("img, canvas");
+        const go = () => { const w = im.naturalWidth ?? im.width, h = im.naturalHeight ?? im.height;
+          q.scrollLeft = fx*w - q.clientWidth/2; q.scrollTop = fy*h - q.clientHeight/2; };
+        im.tagName === "CANVAS" || im.complete ? setTimeout(go, 50) : im.onload = go;
+      }));
+    };
+    p.onscroll = () => panes.forEach(q => { if (q!==p) { q.scrollLeft = p.scrollLeft; q.scrollTop = p.scrollTop; } });
+  });
+}
+
+document.onkeydown = e => {
+  if (e.target.tagName === "SELECT") return;
+  if (e.key === "ArrowRight" || e.key === "ArrowDown") st.img = (st.img + 1) % M.images.length;
+  else if (e.key === "ArrowLeft" || e.key === "ArrowUp") st.img = (st.img - 1 + M.images.length) % M.images.length;
+  else if (e.key === " ") { [st.a, st.b] = [st.b, st.a]; e.preventDefault(); }
+  else if (e.key === "[" || e.key === "]") { st.k = Math.max(0, Math.min(125, st.k + (e.key === "]" ? 25 : -25))); $("#k").value = st.k; updateBlends(); return; }
+  else if (/^[0-9]$/.test(e.key)) { const i = e.key === "0" ? 9 : +e.key - 1; if (methods[i]) st.a = methods[i].id; }
+  else return;
+  render();
+};
+if (location.protocol === "file:") $("#warn").hidden = false;
+render();
+</script>
+</body>
+</html>

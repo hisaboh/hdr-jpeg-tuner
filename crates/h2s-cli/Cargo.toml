@@ -1,0 +1,11 @@
+[package]
+name = "h2s-cli"
+version.workspace = true
+edition.workspace = true
+
+[[bin]]
+name = "h2s"
+path = "src/main.rs"
+
+[dependencies]
+h2s-core = { path = "../h2s-core" }

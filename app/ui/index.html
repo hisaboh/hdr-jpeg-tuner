@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>HDR JPEG Tuner</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<div id="welcome" data-tauri-drag-region>
+  <div class="welcome-box" data-tauri-drag-region>
+    <h1>HDR JPEG Tuner</h1>
+    <p>Ultra HDR の JPEG を、HDR の雰囲気を残した SDR に変換します。</p>
+    <button id="welcome-open" class="primary">フォルダを開く</button>
+    <p class="hint">Ultra HDR の写真が入ったフォルダを選んでください。<br>フォルダをこのウインドウにドラッグ＆ドロップしても開けます。</p>
+  </div>
+</div>
+
+<div id="app" hidden>
+  <aside id="grid-pane">
+    <div id="grid-head" data-tauri-drag-region>
+      <span id="grid-count" data-tauri-drag-region></span>
+      <!-- icons: Heroicons (MIT, Tailwind Labs) — see THIRD_PARTY_NOTICES.md -->
+      <button id="b-open" class="icon-btn" title="フォルダを開く…（ドラッグ＆ドロップでも開けます）" aria-label="フォルダを開く"><svg class="icon" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M3.75 9.776c.112-.017.227-.026.344-.026h15.812c.117 0 .232.009.344.026m-16.5 0a2.25 2.25 0 0 0-1.883 2.542l.857 6a2.25 2.25 0 0 0 2.227 1.932H19.05a2.25 2.25 0 0 0 2.227-1.932l.857-6a2.25 2.25 0 0 0-1.883-2.542m-16.5 0V6A2.25 2.25 0 0 1 6 3.75h3.879a1.5 1.5 0 0 1 1.06.44l2.122 2.12a1.5 1.5 0 0 0 1.06.44H18A2.25 2.25 0 0 1 20.25 9v.776"/></svg></button>
+    </div>
+    <div id="grid"></div>
+    <div id="grid-foot">
+      <div id="export-area">
+        <button id="b-export" class="primary"><svg class="icon" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m9 13.5 3 3m0 0 3-3m-3 3v-6m1.06-4.19-2.12-2.12a1.5 1.5 0 0 0-1.061-.44H4.5A2.25 2.25 0 0 0 2.25 6v12a2.25 2.25 0 0 0 2.25 2.25h15A2.25 2.25 0 0 0 21.75 18V9a2.25 2.25 0 0 0-2.25-2.25h-5.379a1.5 1.5 0 0 1-1.06-.44Z"/></svg><span>書き出し…</span></button>
+      </div>
+      <div id="progress-area" hidden>
+        <div class="bar"><div id="bar-fill"></div></div>
+        <div class="progress-row"><span id="progress-text"></span><button id="b-cancel">中止</button></div>
+      </div>
+    </div>
+  </aside>
+  <div id="split" title="ドラッグで大きさを変える（ダブルクリックで元に戻す）"></div>
+
+  <main id="detail">
+    <!-- top edge of the main panel: where the window is dragged from (no title bar) -->
+    <div id="drag-strip" data-tauri-drag-region></div>
+
+    <section id="compare">
+      <figure>
+        <div class="frame"><img id="hdr-img" class="hdr" alt=""></div>
+        <div class="slider" id="sl-hdr">
+          <span class="sl-name">HDRの強さ</span>
+          <div class="sl-track"><input type="range" min="0" max="125" step="1"><div class="ticks"></div></div>
+          <output></output>
+        </div>
+      </figure>
+      <figure>
+        <div class="frame"><img id="sdr-img" alt=""><div id="sdr-busy" class="busy" hidden>作成中…</div></div>
+        <div class="slider" id="sl-sdr">
+          <span class="sl-name">SDRの効果</span>
+          <div class="sl-track"><input type="range" min="0" max="125" step="1"><div class="ticks"></div></div>
+          <output></output>
+        </div>
+      </figure>
+      <!-- floating toolbar over the bottom middle of the photos (placed by placeToolbar) -->
+      <div id="toolbar">
+        <div class="zoom mode" title="重ねる：境目の左がHDR、右がSDR（境目はドラッグで動かす）。並べる：HDRとSDRを並べる。HDR／SDR：片方だけを大きく表示。">
+          <button data-mode="overlay">重ねる</button><button data-mode="side">並べる</button><button data-mode="hdr">HDR</button><button data-mode="sdr">SDR</button>
+        </div>
+        <span class="sep"></span>
+        <div class="zoom" title="拡大・縮小：ピンチ / ⌘+スクロール / + − キー。ドラッグで移動。ダブルクリックで 100% と全体を切り替え。">
+          <button id="z-fit" title="画面に合わせる（0 キー）">全体</button>
+          <button id="z-100" title="100%（1 キー）">100%</button>
+          <button id="z-out" title="縮小（− キー）">−</button>
+          <span id="z-label">—</span>
+          <button id="z-in" title="拡大（+ キー）">+</button>
+        </div>
+        <span class="sep"></span>
+        <button id="d-default" class="hold" title="押している間だけ（D キーでも）、HDRは元のHDR（強さ100%）、SDRはカメラのSDR（Original）を表示">デフォルト</button>
+        <button id="d-undo" class="hist" disabled>↶</button>
+        <button id="d-redo" class="hist" disabled>↷</button>
+        <button id="d-reset">初期値に戻す</button>
+      </div>
+    </section>
+
+    <div id="unsupported" hidden></div>
+
+    <section id="controls">
+      <div class="ctl">
+        <h3>SDRの効果 <select id="m-sort" class="sort" title="効果の並び順"></select></h3>
+        <!-- one row; the arrows scroll by one thumbnail when it does not fit -->
+        <div id="methods-row">
+          <button id="m-prev" class="mscroll" title="前へ" hidden>‹</button>
+          <div id="methods"></div>
+          <button id="m-next" class="mscroll" title="次へ" hidden>›</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+</div>
+
+<div id="drop" hidden><div class="drop-box">ドロップしてフォルダを開く<span>写真のフォルダ、出力フォルダ、または写真ファイル</span></div></div>
+
+<div id="modal" hidden>
+  <div class="modal-box">
+    <h2 id="m-title"></h2>
+    <div id="m-body"></div>
+    <div class="modal-buttons" id="m-buttons"></div>
+  </div>
+</div>
+
+<script src="gpu.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
