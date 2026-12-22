@@ -13,6 +13,7 @@ spikes/*/ui/img/
 *.JPG
 *.jpg
 *.jpeg
+hdr-jpeg-tuner.json
 hdr2sdr.json
 
 .DS_Store

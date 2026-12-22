@@ -203,7 +203,8 @@ async fn pick_folder(app: AppHandle) -> Option<String> {
     app.dialog().file().blocking_pick_folder().and_then(|p| p.into_path().ok()).map(|p| p.to_string_lossy().into_owned())
 }
 
-/// Open a photo folder. Its settings are in `hdr2sdr.json` inside it (ADR 0013). Older versions
+/// Open a photo folder. Its settings are in `hdr-jpeg-tuner.json` inside it (ADR 0013; older
+/// versions named it `hdr2sdr.json`, which is still read and saved again under the new name). Older versions
 /// kept that file in the output folder: opening such an output folder opens its input folder, and
 /// a file left in the default output folder is picked up; both are then saved in the input folder.
 #[tauri::command]
@@ -278,6 +279,7 @@ async fn open_folder(app: AppHandle, state: State<'_, AppState>, path: String) -
             Err(e) => excluded.push((f.name, e)),
         }
     }
+    let migrated = migrated || matches!(&loaded, Ok(Some(st)) if st.legacy_name);
     let (mut store, warning) = match loaded {
         Ok(Some(s)) => (s, None),
         Ok(None) => (Store::new(&input), None),

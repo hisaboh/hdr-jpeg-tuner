@@ -1,6 +1,6 @@
 """Try similarity metrics (SDR candidate vs HDR) against the effects the user chose (ADR 0009).
 
-Usage: .venv/bin/python proto/similarity_eval.py <output folder>/hdr2sdr.json   (needs out/ from compare.py)
+Usage: .venv/bin/python proto/similarity_eval.py <photo folder>/hdr-jpeg-tuner.json   (needs out/ from compare.py)
 """
 import json, sys, pathlib
 import numpy as np, cv2

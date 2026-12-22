@@ -6,7 +6,9 @@ use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
-pub const FILE_NAME: &str = "hdr2sdr.json";
+pub const FILE_NAME: &str = "hdr-jpeg-tuner.json";
+/// Name used before 2026-12-22; still read (and saved again under FILE_NAME) when it is the only one.
+pub const LEGACY_FILE_NAME: &str = "hdr2sdr.json";
 pub const VERSION: u32 = 1;
 /// Bumped when a method's look changes, so old choices are not silently re-rendered (ADR 0013).
 pub const METHOD_REVISION: u32 = 1;
@@ -97,20 +99,30 @@ pub struct Store {
     pub export_sdr: bool,
     #[serde(default)]
     pub images: BTreeMap<String, Entry>,
+    /// Read from LEGACY_FILE_NAME: save it again under the current name.
+    #[serde(skip)]
+    pub legacy_name: bool,
 }
 
 impl Store {
     pub fn new(input: &Path) -> Self {
-        Self { version: VERSION, input_dir: input.to_string_lossy().into_owned(), output_dir: None, only_changed: false, exact_hdr: false, export_sdr: false, images: BTreeMap::new() }
+        Self { version: VERSION, input_dir: input.to_string_lossy().into_owned(), output_dir: None, only_changed: false, exact_hdr: false, export_sdr: false, images: BTreeMap::new(), legacy_name: false }
     }
 
     pub fn path(dir: &Path) -> PathBuf {
         dir.join(FILE_NAME)
     }
 
+    /// The settings in `dir`: the current file, else one with the old name (the old file is kept).
     pub fn load(dir: &Path) -> Result<Option<Self>, String> {
-        let p = Self::path(dir);
-        match std::fs::read(&p) {
+        match Self::load_file(&Self::path(dir))? {
+            Some(st) => Ok(Some(st)),
+            None => Ok(Self::load_file(&dir.join(LEGACY_FILE_NAME))?.map(|st| Self { legacy_name: true, ..st })),
+        }
+    }
+
+    fn load_file(p: &Path) -> Result<Option<Self>, String> {
+        match std::fs::read(p) {
             Ok(b) => serde_json::from_slice(&b).map(Some).map_err(|e| format!("{} を読めません: {e}", p.display())),
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(None),
             Err(e) => Err(format!("{} を読めません: {e}", p.display())),
@@ -180,5 +192,33 @@ impl Store {
 
     pub fn exported_sdr(&self, name: &str) -> bool {
         self.images.get(name).is_some_and(|e| e.exported_sdr)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn reads_the_old_name_and_saves_under_the_new_one() {
+        let dir = std::env::temp_dir().join(format!("h2s-store-test-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let mut old = Store::new(&dir);
+        old.only_changed = true;
+        std::fs::write(dir.join(LEGACY_FILE_NAME), serde_json::to_vec(&old).unwrap()).unwrap();
+
+        let st = Store::load(&dir).unwrap().expect("old file read");
+        assert!(st.legacy_name && st.only_changed);
+        st.save(&dir).unwrap();
+        assert!(dir.join(FILE_NAME).is_file());
+        assert!(dir.join(LEGACY_FILE_NAME).is_file(), "the old file is kept");
+
+        // the new file wins once it exists
+        let mut newer = Store::load(&dir).unwrap().unwrap();
+        assert!(!newer.legacy_name);
+        newer.only_changed = false;
+        newer.save(&dir).unwrap();
+        assert!(!Store::load(&dir).unwrap().unwrap().only_changed);
+        std::fs::remove_dir_all(&dir).unwrap();
     }
 }
