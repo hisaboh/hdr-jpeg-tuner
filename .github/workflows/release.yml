@@ -3,6 +3,10 @@
 #
 # macOS is signed with a Developer ID and notarized when the Apple secrets are set; without them
 # the build still runs (unsigned) so the workflow can be tried before the certificate exists.
+#
+# Trial run: "Run workflow" with "dry-run" on (or `gh workflow run release.yml -f dry-run=true`)
+# builds the branch it is run on and keeps the installers as workflow artifacts, without any tag
+# or release.
 name: Release
 
 on:
@@ -10,15 +14,19 @@ on:
     tags: ['v*']
   workflow_dispatch:
     inputs:
+      dry-run:
+        description: 'Trial run: build the selected branch, no release (installers kept as workflow artifacts)'
+        type: boolean
+        default: true
       tag:
-        description: 'Existing tag to build (e.g. v0.1.0)'
-        required: true
+        description: 'Without dry-run: existing tag to build and attach to its draft release (e.g. v0.1.0)'
+        required: false
 
 permissions:
   contents: write
 
 concurrency:
-  group: release-${{ github.event.inputs.tag || github.ref_name }}
+  group: release-${{ inputs.dry-run && 'dry-run' || inputs.tag || github.ref_name }}
   cancel-in-progress: false
 
 jobs:
@@ -38,11 +46,19 @@ jobs:
     name: ${{ matrix.name }}
     runs-on: ${{ matrix.os }}
     env:
-      TAG: ${{ github.event.inputs.tag || github.ref_name }}
+      DRY_RUN: ${{ inputs.dry-run == true }}
+      TAG: ${{ inputs.tag || github.ref_name }}
     steps:
+      - name: Check the inputs
+        if: github.event_name == 'workflow_dispatch' && !inputs.dry-run && inputs.tag == ''
+        shell: bash
+        run: |
+          echo "::error::Give a tag, or turn on dry-run."
+          exit 1
+
       - uses: actions/checkout@v7
         with:
-          ref: ${{ env.TAG }}
+          ref: ${{ env.DRY_RUN == 'true' && github.sha || env.TAG }}
 
       - uses: actions/setup-node@v7
         with:
@@ -59,6 +75,7 @@ jobs:
           key: ${{ matrix.os }}
 
       - name: Check that the tag matches the version
+        if: env.DRY_RUN != 'true'
         shell: bash
         run: node scripts/set-version.mjs --check "$TAG"
 
@@ -92,7 +109,18 @@ jobs:
             echo "$v=${!v}" >> "$GITHUB_ENV"
           done
 
-      - uses: tauri-apps/tauri-action@v1
+      - name: Build (trial run, no release)
+        if: env.DRY_RUN == 'true'
+        uses: tauri-apps/tauri-action@v1
+        with:
+          projectPath: app
+          tauriScript: npx tauri
+          args: ${{ matrix.args }}
+          uploadWorkflowArtifacts: true
+
+      - name: Build and attach to the draft release
+        if: env.DRY_RUN != 'true'
+        uses: tauri-apps/tauri-action@v1
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:

@@ -120,6 +120,18 @@ GitHub の画面で「Publish release」を押すか：
 gh release edit v0.2.0 --draft=false -R hisaboh/hdr-jpeg-tuner
 ```
 
+## ワークフローを試す（お試し実行）
+
+タグもリリースも作らずに、ワークフローだけを試せる。ワークフローを変えたときや、シークレットを登録したあとの確認に使う。
+
+```sh
+gh workflow run release.yml -R hisaboh/hdr-jpeg-tuner --ref main -f dry-run=true
+gh run watch -R hisaboh/hdr-jpeg-tuner
+gh run download -R hisaboh/hdr-jpeg-tuner      # できたインストーラーを手元に取ってくる
+```
+
+GitHub の Actions タブの「Release → Run workflow」でも、「dry-run」にチェックを入れて走らせられる。指定したブランチの最新のコミットをビルドし、テスト・ビルド・（シークレットがあれば）署名と公証まで、本番と同じことを行う。違いは、タグとバージョンの一致を確かめないことと、できたインストーラーをリリースではなくワークフローの成果物（Artifacts、90日で消える）に置くことだけ。
+
 ## うまくいかなかったとき
 
 - **ビルドが失敗した**：原因を直してコミットし、タグを付け直す。
