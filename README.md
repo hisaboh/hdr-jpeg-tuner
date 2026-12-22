@@ -89,6 +89,8 @@ Switch the view with the toolbar that appears when you move the pointer over the
 
 When several photos are selected (⌘-click, Shift-click, ⌘A, or drag a rectangle from an empty spot), the setting you change applies to all of them.
 
+To reuse a photo's settings on others, copy them with ⌘C (or right-click the thumbnail → "設定をコピー"), select the other photos, and paste with ⌘V (or right-click → "設定をペースト"). The HDR strength, effect and amount are all applied, and a paste can be undone in one step.
+
 ### 4. Export
 
 Click "書き出し…" (Export…) or press ⌘E, choose the destination and options, and export.
@@ -116,6 +118,7 @@ For macOS (on Windows use Ctrl instead of ⌘).
 | Fit / 100% | 0 (or ⌘0) / 1 |
 | Zoom in / out | + / − |
 | Show the original HDR and camera SDR | hold D |
+| Copy / paste settings | ⌘C / ⌘V (or right-click a thumbnail) |
 | Undo / redo | ⌘Z / ⇧⌘Z |
 | Open folder / export | ⌘O / ⌘E |
 

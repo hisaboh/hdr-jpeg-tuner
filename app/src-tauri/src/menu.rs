@@ -4,7 +4,7 @@
 
 use std::collections::HashMap;
 use tauri::menu::{CheckMenuItem, Menu, MenuItem, MenuItemKind, PredefinedMenuItem, Submenu};
-use tauri::{AppHandle, Runtime};
+use tauri::{AppHandle, Manager, Runtime, Window};
 
 pub fn build<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<Menu<R>> {
     let item = |id: &str, text: &str, accel: Option<&str>| MenuItem::with_id(app, id, text, false, accel);
@@ -48,6 +48,10 @@ pub fn build<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<Menu<R>> {
             &item("undo", "取り消す", Some("CmdOrCtrl+Z"))?,
             &item("redo", "やり直す", Some("CmdOrCtrl+Shift+Z"))?,
             &sep()?,
+            // the settings of the shown photo, to paste on the selected photos (not text)
+            &item("copy", "設定をコピー", Some("CmdOrCtrl+C"))?,
+            &item("paste", "設定をペースト", Some("CmdOrCtrl+V"))?,
+            &sep()?,
             &item("select-all", "すべてを選択", Some("CmdOrCtrl+A"))?,
             &item("select-one", "選択を1枚に戻す", None)?,
             &sep()?,
@@ -82,6 +86,21 @@ pub fn build<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<Menu<R>> {
         &[&PredefinedMenuItem::minimize(app, Some("しまう"))?, &PredefinedMenuItem::maximize(app, Some("拡大/縮小"))?],
     )?;
     Menu::with_items(app, &[&app_menu, &file, &edit, &view, &window])
+}
+
+/// The right-click menu of a thumbnail (both platforms). Its items send the same `menu` events
+/// as the menu bar's. paste_count: photos the paste goes to (shown when more than one).
+pub fn popup_tile<R: Runtime>(window: &Window<R>, copy: bool, paste: bool, paste_count: usize) -> tauri::Result<()> {
+    let app = window.app_handle();
+    let paste_text = if paste_count > 1 { format!("設定をペースト（{paste_count}枚）") } else { "設定をペースト".to_string() };
+    let menu = Menu::with_items(
+        app,
+        &[
+            &MenuItem::with_id(app, "copy", "設定をコピー", copy, Some("CmdOrCtrl+C"))?,
+            &MenuItem::with_id(app, "paste", paste_text, paste, Some("CmdOrCtrl+V"))?,
+        ],
+    )?;
+    window.popup_menu(&menu)
 }
 
 /// Enable or disable our items, and tick check items, by id (unknown ids are ignored).

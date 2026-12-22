@@ -261,6 +261,10 @@ img:not(.hdr) { dynamic-range-limit: standard; }
 .modal-buttons { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
 
 /* ------------------------------------------------------------------ drag & drop */
+#toast { position: fixed; left: 50%; bottom: 28px; transform: translateX(-50%); z-index: 15; pointer-events: none;
+  padding: 8px 16px; border-radius: 8px; background: rgba(30,30,34,.92); color: #fff; font-size: 13px;
+  box-shadow: 0 4px 16px rgba(0,0,0,.4); transition: opacity .3s; }
+#toast.out { opacity: 0; }
 #drop { position: fixed; inset: 0; z-index: 20; background: rgba(10,10,12,.72); display: grid; place-items: center; pointer-events: none; }
 .drop-box { border: 2px dashed var(--accent); border-radius: 14px; padding: 40px 60px; text-align: center; font-size: 17px; font-weight: 600; color: var(--text); }
 .drop-box span { display: block; margin-top: 6px; font-size: 12px; font-weight: normal; color: var(--muted); }

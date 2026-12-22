@@ -831,6 +831,11 @@ fn menu_state(app: AppHandle, states: std::collections::HashMap<String, bool>, c
 }
 
 #[tauri::command]
+fn tile_menu(window: tauri::Window, copy: bool, paste: bool, paste_count: usize) -> Result<(), String> {
+    menu::popup_tile(&window, copy, paste, paste_count).map_err(|e| e.to_string())
+}
+
+#[tauri::command]
 fn quit(app: AppHandle, state: State<'_, AppState>) {
     state.allow_close.store(true, Ordering::SeqCst);
     export_cancel(state);
@@ -869,7 +874,7 @@ fn main() {
                 let _ = app.emit("menu", id.to_string());
             }
         })
-        .invoke_handler(tauri::generate_handler![startup_path, current_session, statuses, pick_folder, open_folder, gain_info, prefetch, set_choice, set_choices, prepare, export_start, export_cancel, menu_state, quit])
+        .invoke_handler(tauri::generate_handler![startup_path, current_session, statuses, pick_folder, open_folder, gain_info, prefetch, set_choice, set_choices, prepare, export_start, export_cancel, menu_state, tile_menu, quit])
         .build(tauri::generate_context!())
         .expect("error while running tauri application")
         .run(|app, event| {
