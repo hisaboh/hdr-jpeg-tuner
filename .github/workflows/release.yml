@@ -170,6 +170,22 @@ jobs:
             --data-binary @"$DMG" "https://uploads.github.com/$api/$RELEASE_ID/assets?name=$name" > /dev/null
           echo "replaced $name"
 
+      # tauri-action always attaches the .app packed as .app.tar.gz (meant for Tauri's updater,
+      # which this app does not use; there is no input to turn it off). Only the .dmg is offered.
+      - name: Remove the .app.tar.gz from the draft release
+        if: runner.os == 'macOS' && env.DRY_RUN != 'true'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RELEASE_ID: ${{ steps.release.outputs.releaseId }}
+        run: |
+          api="repos/$GITHUB_REPOSITORY/releases"
+          gh api "$api/$RELEASE_ID/assets" --jq '.[] | select(.name | endswith(".app.tar.gz") or endswith(".app.tar.gz.sig")) | "\(.id) \(.name)"' |
+            while read -r asset name; do
+              gh api -X DELETE "$api/assets/$asset"
+              echo "removed $name"
+            done
+
       - name: Check the macOS signature
         if: runner.os == 'macOS' && env.APPLE_CERTIFICATE != ''
         shell: bash
