@@ -2,7 +2,7 @@
 
 Sigma BF/FP2 の Ultra HDR JPEG から、HDRの雰囲気を保つSDRを持った Ultra HDR JPEG を作る変換ツールの設計判断の記録。
 
-背景の検討は [`../../hdr-to-sdr-methods.md`](../../hdr-to-sdr-methods.md)、比較プロトタイプは [`../../proto/`](../../proto/README.md) を参照。
+背景の検討は [`../hdr-to-sdr-methods.md`](../hdr-to-sdr-methods.md)、比較プロトタイプは [`../../proto/`](../../proto/README.md) を参照。
 
 | No. | タイトル | 状態 | 日付 |
 |---|---|---|---|

@@ -1,6 +1,6 @@
 # HDR → SDR トーンマッピング比較プロトタイプ
 
-検討内容は [`../hdr-to-sdr-methods.md`](../hdr-to-sdr-methods.md) を参照。
+検討内容は [`../docs/hdr-to-sdr-methods.md`](../docs/hdr-to-sdr-methods.md) を参照。
 
 ## セットアップと実行
 
