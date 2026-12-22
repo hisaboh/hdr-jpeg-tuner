@@ -1148,7 +1148,7 @@ dependencies = [
 
 [[package]]
 name = "h2s-app"
-version = "0.1.0"
+version = "1.0.0"
 dependencies = [
  "h2s-core",
  "rayon",
@@ -1161,14 +1161,14 @@ dependencies = [
 
 [[package]]
 name = "h2s-cli"
-version = "0.1.0"
+version = "1.0.0"
 dependencies = [
  "h2s-core",
 ]
 
 [[package]]
 name = "h2s-core"
-version = "0.1.0"
+version = "1.0.0"
 dependencies = [
  "jpeg-encoder",
  "rayon",

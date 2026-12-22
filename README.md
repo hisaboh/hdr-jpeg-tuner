@@ -133,9 +133,18 @@ Double-click the preview to switch between fit and 100%. In the overlay view, dr
 - **Supported**: JPEGs with a gain map (Ultra HDR, ISO 21496-1). Developed and tested with files from the Sigma BF / fp II.
 - **Not supported**: HEIC / AVIF, ordinary JPEGs without a gain map, and images whose base is the HDR (`BaseRenditionIsHDR=True`).
 
+## Download
+
+Get the latest version from [Releases](https://github.com/hisaboh/hdr-jpeg-tuner/releases/latest).
+
+- **macOS** (11 or later, Apple Silicon and Intel): `HDR.JPEG.Tuner_<version>_universal.dmg`. Open it and drag the app to Applications. The app is signed and notarized by Apple.
+- **Windows** (x64): `HDR.JPEG.Tuner_<version>_x64-setup.exe`. The installer is not signed, so Windows may show "Windows protected your PC" the first time; choose "More info", then "Run anyway".
+
+To see the HDR, you need a display that can show HDR.
+
 ## Building
 
-There are no prebuilt binaries yet; build from source. (How releases are made: [docs/release.md](docs/release.md), in Japanese.)
+To build from source instead (how releases are made: [docs/release.md](docs/release.md), in Japanese):
 
 You need [Rust](https://www.rust-lang.org/) (stable), [Node.js](https://nodejs.org/) and the [Tauri prerequisites](https://tauri.app/start/prerequisites/) for your OS.
 

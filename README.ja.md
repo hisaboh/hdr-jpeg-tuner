@@ -131,9 +131,18 @@ macOS の場合です（Windows では ⌘ の代わりに Ctrl）。
 - **対象**：ゲインマップ付きのJPEG（Ultra HDR、ISO 21496-1）。開発と確認は Sigma BF / fp II のファイルで行っています。
 - **対象外**：HEIC / AVIF、ゲインマップのない普通のJPEG、HDRがベースの画像（`BaseRenditionIsHDR=True`）。
 
+## ダウンロード
+
+最新版は [Releases](https://github.com/hisaboh/hdr-jpeg-tuner/releases/latest) から入手できます。
+
+- **macOS**（11 以降、Apple Silicon と Intel）：`HDR.JPEG.Tuner_<版>_universal.dmg`。開いて、アプリを「アプリケーション」にドラッグします。アプリは署名され、Apple の公証を受けています。
+- **Windows**（x64）：`HDR.JPEG.Tuner_<版>_x64-setup.exe`。インストーラーに署名していないので、初回は「Windows によって PC が保護されました」と出ることがあります。「詳細情報」→「実行」で入れられます。
+
+HDR を見るには、HDR を表示できる画面が必要です。
+
 ## ビルド
 
-配布用のバイナリはまだありません。ソースからビルドしてください（リリースの手順は [docs/release.md](docs/release.md)）。
+ソースからビルドする場合（リリースの手順は [docs/release.md](docs/release.md)）：
 
 必要なもの：[Rust](https://www.rust-lang.org/)（stable）、[Node.js](https://nodejs.org/)、各OSの [Tauri の前提条件](https://tauri.app/start/prerequisites/)。
 
