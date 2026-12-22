@@ -38,6 +38,16 @@ HDR JPEG Tuner は、このSDRだけをトーンマッピングで作り直し�
 |---|---|---|
 | ![湖と空（Ultra HDR）](docs/images/BF_00279_uhdr.jpg) | ![室内と窓（Ultra HDR）](docs/images/BF_00311_uhdr.jpg) | ![料理（Ultra HDR）](docs/images/BF_00319_uhdr.jpg) |
 
+### HDRの強さ
+
+同じ写真を、HDRの強さだけ変えて書き出した Ultra HDR JPEG です（効果はカメラのSDRのまま）。HDR対応の画面では、強さを上げるほど花びらの明るい部分が輝きます。HDRに対応していない画面では、3枚とも同じに見えます（SDRは変えていないため）。
+
+| 50%（伸びしろ 1.3段） | 100%（元のまま、2.6段） | 125%（3.2段） |
+|---|---|---|
+| ![HDRの強さ50%](docs/images/BF_00299_hdr50_uhdr.jpg) | ![HDRの強さ100%](docs/images/BF_00299_hdr100_uhdr.jpg) | ![HDRの強さ125%](docs/images/BF_00299_hdr125_uhdr.jpg) |
+
+明るくなりすぎるHDRを控えめにしたり、物足りないHDRを強めたりできます。画面が表示できる明るさには上限があるので、125%の違いが見えるかは画面によります。
+
 ## 特徴
 
 - **HDRを保ったままSDRを調整**：SDRを作り直したあと、ゲインマップを計算し直して、HDRの見た目を元のまま再現します。

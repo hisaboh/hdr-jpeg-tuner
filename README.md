@@ -40,6 +40,16 @@ These are the Ultra HDR JPEGs exported with the settings above (scaled down to 1
 |---|---|---|
 | ![Lake and sky (Ultra HDR)](docs/images/BF_00279_uhdr.jpg) | ![Room and window (Ultra HDR)](docs/images/BF_00311_uhdr.jpg) | ![Food (Ultra HDR)](docs/images/BF_00319_uhdr.jpg) |
 
+### HDR strength
+
+The same photo exported as Ultra HDR JPEGs with only the HDR strength changed (the SDR stays the camera's). On an HDR screen, the bright parts of the petals glow more as the strength goes up. On a screen without HDR all three look the same, because the SDR is unchanged.
+
+| 50% (1.3 stops of headroom) | 100% (original, 2.6 stops) | 125% (3.2 stops) |
+|---|---|---|
+| ![HDR strength 50%](docs/images/BF_00299_hdr50_uhdr.jpg) | ![HDR strength 100%](docs/images/BF_00299_hdr100_uhdr.jpg) | ![HDR strength 125%](docs/images/BF_00299_hdr125_uhdr.jpg) |
+
+Use it to tone down an HDR that is too bright, or to boost one that feels weak. Screens have a brightness limit, so whether you can see the difference at 125% depends on the screen.
+
 ## Features
 
 - **Tune the SDR, keep the HDR**: after rebuilding the SDR, the gain map is computed again so the HDR looks exactly as before.
