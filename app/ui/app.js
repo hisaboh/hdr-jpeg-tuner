@@ -101,6 +101,7 @@ function buildGrid() {
     t.querySelector('.name').textContent = f.name.split('/').pop();
     t.title = f.name;
     t.addEventListener('pointerdown', (e) => tilePointerDown(e, i));
+    t.addEventListener('contextmenu', (e) => tileContextMenu(e, i));
     return t;
   });
   regroup();
@@ -218,7 +219,7 @@ function regroup() {
 // moving is a click (select). Pointer events, not HTML5 drag and drop: the window takes file drops.
 let drag = null;
 function tilePointerDown(e, i) {
-  if (e.button !== 0) return;
+  if (e.button !== 0 || (isMac && e.ctrlKey)) return;  // macOS: Control-click is a right click
   // dragging a selected tile moves the whole selection; another tile moves alone
   const items = picked.has(i) && picked.size > 1 ? order.filter((k) => picked.has(k)) : [i];
   drag = { i, items, x: e.clientX, y: e.clientY, ghost: null, target: null };
@@ -782,6 +783,57 @@ async function setChoices(indices, next, { record = true } = {}) {
     prepare();
   }
   return !failed.length;
+}
+
+// ------------------------------------------------------------------ copy / paste settings
+// ⌘C (or the right-click menu) copies the shown photo's choice; ⌘V gives it to every selected
+// photo (one step of the history). Kept in the app (not the system clipboard), also across folders.
+
+let clip = null;  // copied choice {hdr, method, sdr}
+
+/** The photos a paste goes to: the selection (photos that cannot be converted are left out). */
+function pasteTargets() {
+  if (!S || sel < 0) return [];
+  return (picked.has(sel) ? [...picked] : [sel]).filter((i) => !S.files[i].status || S.files[i].status.ok);
+}
+function copySettings() {
+  const f = S.files[sel];
+  if (!f?.status?.ok) return;
+  clip = { ...f.choice };
+  updateMenu();
+  toast(`設定をコピーしました（${choiceLabel(clip)}）`);
+}
+async function pasteSettings() {
+  const targets = pasteTargets();
+  if (!clip || !targets.length) return;
+  const c = { ...clip };
+  if (await setChoices(targets, c)) toast(`${targets.length}枚に設定をペーストしました（${choiceLabel(c)}）`);
+}
+function choiceLabel(c) {
+  const m = c.method ? `${METHODS[plain(c.method)]?.name ?? plain(c.method)} ${c.sdr}%` : 'カメラのSDR';
+  return `HDR ${c.hdr}%・${m}`;
+}
+
+/** Right click on a tile: a tile outside the selection is selected alone first (as in Finder). */
+function tileContextMenu(e, i) {
+  e.preventDefault();
+  if (drag || !$('modal').hidden) return;
+  if (!picked.has(i)) select(i);
+  const en = menuEnabled();
+  invoke('tile_menu', { copy: !!en.copy, paste: !!en.paste, pasteCount: pasteTargets().length }).catch(() => {});
+}
+
+let toastTimer = 0;
+function toast(text) {
+  const t = $('toast');
+  t.textContent = text;
+  t.hidden = false;
+  t.classList.remove('out');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => {
+    t.classList.add('out');
+    toastTimer = setTimeout(() => { t.hidden = true; }, 300);
+  }, 1800);
 }
 
 // ------------------------------------------------------------------ undo / redo
@@ -1504,12 +1556,13 @@ document.addEventListener('keydown', (e) => {
     travel(k === 'z' && !e.shiftKey);
     return;
   }
-  if (e.target.tagName === 'INPUT' && e.target.type !== 'checkbox') return;
-  if (mod && !e.altKey && MENU_ACTIONS[{ o: 'open', e: 'export', 1: 'mode-overlay', 2: 'mode-side', 3: 'mode-hdr', 4: 'mode-sdr' }[e.key.toLowerCase()]]) {
-    e.preventDefault();  // Windows: the menu bar's keys without a menu bar
-    runMenu({ o: 'open', e: 'export', 1: 'mode-overlay', 2: 'mode-side', 3: 'mode-hdr', 4: 'mode-sdr' }[e.key.toLowerCase()]);
+  const menuKey = { o: 'open', e: 'export', c: 'copy', v: 'paste', 1: 'mode-overlay', 2: 'mode-side', 3: 'mode-hdr', 4: 'mode-sdr' }[e.key.toLowerCase()];
+  if (mod && !e.altKey && !e.shiftKey && MENU_ACTIONS[menuKey]) {
+    e.preventDefault();  // Windows: the menu bar's keys without a menu bar (also on a focused slider)
+    runMenu(menuKey);
     return;
   }
+  if (e.target.tagName === 'INPUT' && e.target.type !== 'checkbox') return;
   if (mod && e.key.toLowerCase() === 'a') {
     picked = new Set(order);
     select(sel, 'keep');
@@ -1605,12 +1658,14 @@ listen('tauri://drag-drop', (e) => {
 // Rust sends our items as `menu` events; the page keeps their enabled state current.
 
 // zoom in / out stay on the plain + and − keys (⌘= is awkward on Japanese keyboards)
-const MENU_KEYS = new Set(['z', 'a', 'o', 'e', '1', '2', '3', '4', '0']);
+const MENU_KEYS = new Set(['z', 'a', 'o', 'e', 'c', 'v', '1', '2', '3', '4', '0']);
 const MENU_ACTIONS = {
   open: () => pickAndOpen(),
   export: () => exportDialog(),
   undo: () => travel(true),
   redo: () => travel(false),
+  copy: () => copySettings(),
+  paste: () => pasteSettings(),
   'select-all': () => { picked = new Set(order); select(sel, 'keep'); },
   'select-one': () => select(sel),
   reset: () => $('d-reset').click(),
@@ -1632,6 +1687,8 @@ function menuEnabled() {
     export: !!S && !exporting && $('modal').hidden,
     undo: open && history.done.length > 0,
     redo: open && history.undone.length > 0,
+    copy: shown,
+    paste: open && !!clip && pasteTargets().length > 0,
     'select-all': open,
     'select-one': open && picked.size > 1,
     reset: open && !$('d-reset').disabled,
