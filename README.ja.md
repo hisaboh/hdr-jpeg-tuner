@@ -126,7 +126,7 @@ macOS の場合です（Windows では ⌘ の代わりに Ctrl）。
 
 ## ビルド
 
-配布用のバイナリはまだありません。ソースからビルドしてください。
+配布用のバイナリはまだありません。ソースからビルドしてください（リリースの手順は [docs/release.md](docs/release.md)）。
 
 必要なもの：[Rust](https://www.rust-lang.org/)（stable）、[Node.js](https://nodejs.org/)、各OSの [Tauri の前提条件](https://tauri.app/start/prerequisites/)。
 
@@ -175,4 +175,4 @@ target/release/h2s render samples/BF_00279.JPG -o small.jpg --size 1600 --method
 
 ## ライセンス
 
-ソースコードは MIT ライセンスです。
+ソースコードは [MIT ライセンス](LICENSE) です。

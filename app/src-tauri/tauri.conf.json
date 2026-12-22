@@ -2,7 +2,7 @@
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "HDR JPEG Tuner",
   "version": "0.1.0",
-  "identifier": "local.jpegh2s.app",
+  "identifier": "io.github.hisaboh.hdr-jpeg-tuner",
   "build": {
     "frontendDist": "../ui"
   },
@@ -29,13 +29,29 @@
     }
   },
   "bundle": {
-    "active": false,
+    "active": true,
+    "targets": "all",
+    "publisher": "hisaboh",
+    "homepage": "https://github.com/hisaboh/hdr-jpeg-tuner",
+    "category": "Photography",
+    "shortDescription": "Tune the SDR of Ultra HDR JPEGs while keeping their HDR",
+    "longDescription": "HDR JPEG Tuner rebuilds the SDR picture of Ultra HDR JPEG photos with tone mapping and computes a new gain map, so the photos look better on screens without HDR and the same as before on HDR screens.",
+    "copyright": "Copyright © 2026 hisaboh",
+    "license": "MIT",
     "icon": [
       "icons/32x32.png",
       "icons/128x128.png",
       "icons/128x128@2x.png",
       "icons/icon.icns",
       "icons/icon.ico"
-    ]
+    ],
+    "macOS": {
+      "minimumSystemVersion": "11.0"
+    },
+    "windows": {
+      "nsis": {
+        "installMode": "currentUser"
+      }
+    }
   }
 }

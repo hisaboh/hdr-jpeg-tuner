@@ -128,7 +128,7 @@ Double-click the preview to switch between fit and 100%. In the overlay view, dr
 
 ## Building
 
-There are no prebuilt binaries yet; build from source.
+There are no prebuilt binaries yet; build from source. (How releases are made: [docs/release.md](docs/release.md), in Japanese.)
 
 You need [Rust](https://www.rust-lang.org/) (stable), [Node.js](https://nodejs.org/) and the [Tauri prerequisites](https://tauri.app/start/prerequisites/) for your OS.
 
@@ -177,4 +177,4 @@ Effect names: `mertens` `bt2390` `guided` `hable` `reinhard` `aces` `agx` `drago
 
 ## License
 
-The source code is under the MIT License.
+The source code is under the [MIT License](LICENSE).

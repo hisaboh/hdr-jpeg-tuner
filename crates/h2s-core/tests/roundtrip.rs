@@ -1,4 +1,4 @@
-//! Round-trip tests on the sample files in `sample/hdr` (skipped when absent).
+//! Round-trip tests on the sample photos in `samples/` (part of the repository, so they also run in CI).
 //! Encoded files must decode back to the target HDR (ADR 0001) and keep pixels when only
 //! metadata changes (ADR 0005).
 
@@ -7,8 +7,8 @@ use h2s_core::{tmo::Method, uhdr, ExportKind, Settings, Source};
 use std::path::PathBuf;
 
 fn sample(name: &str) -> Option<Vec<u8>> {
-    let p = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../sample/hdr").join(name);
-    std::fs::read(p).ok()
+    let p = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../samples").join(name);
+    Some(std::fs::read(&p).unwrap_or_else(|e| panic!("{}: {e}", p.display())))
 }
 
 /// (mean, p99) of |log2 ratio| per channel value.
@@ -24,7 +24,7 @@ fn log_err(a: &Rgb, b: &Rgb) -> (f32, f32) {
 
 #[test]
 fn reencode_reconstructs_target_hdr() {
-    let Some(data) = sample("BF_00318.JPG") else { return };
+    let Some(data) = sample("BF_00319.JPG") else { return };
     let src = Source::from_bytes(data).unwrap();
     let d = src.decode(Some(1200)).unwrap();
     for (m, t, k) in [(Method::Mertens, 1.0, 1.0), (Method::Guided, 0.75, 1.25), (Method::Bt2390, 1.0, 0.5)] {
@@ -49,7 +49,7 @@ fn reencode_reconstructs_target_hdr() {
 
 #[test]
 fn metadata_only_keeps_pixels_and_copy_is_identical() {
-    let Some(data) = sample("BF_00344.JPG") else { return };
+    let Some(data) = sample("BF_00311.JPG") else { return };
     let src = Source::from_bytes(data.clone()).unwrap();
     assert_eq!(Settings::default().export_kind(), ExportKind::Copy);
     assert_eq!(src.export(&Settings::default(), Default::default()).unwrap(), data);
@@ -72,7 +72,7 @@ fn metadata_only_keeps_pixels_and_copy_is_identical() {
 
 #[test]
 fn match_original_gainmap_format() {
-    let Some(data) = sample("BF_00331.JPG") else { return };
+    let Some(data) = sample("BF_00279.JPG") else { return };
     let src = Source::from_bytes(data).unwrap();
     let s = Settings { hdr_strength: 1.0, sdr: Some((Method::Bt2390, 1.0)) };
     let orig_gm = h2s_core::jpeg::EncodeSettings::from_jpeg(src.container.gainmap_bytes()).unwrap();
@@ -90,7 +90,7 @@ fn match_original_gainmap_format() {
 
 #[test]
 fn sdr_only_is_the_primary_without_gainmap() {
-    let Some(data) = sample("BF_00331.JPG") else { return };
+    let Some(data) = sample("BF_00279.JPG") else { return };
     let sdr = uhdr::sdr_only(&data).unwrap();
     assert!(Source::from_bytes(sdr.clone()).is_err(), "no gain map left");
     let src = Source::from_bytes(data).unwrap();
