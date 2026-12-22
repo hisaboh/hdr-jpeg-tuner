@@ -17,3 +17,6 @@ hdr2sdr.json
 
 .DS_Store
 spikes/*/src-tauri/gen/
+
+# sample photos that are part of the repository (see samples/README.md)
+!samples/*.JPG
