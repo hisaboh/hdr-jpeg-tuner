@@ -119,6 +119,7 @@ jobs:
           uploadWorkflowArtifacts: true
 
       - name: Build and attach to the draft release
+        id: release
         if: env.DRY_RUN != 'true'
         uses: tauri-apps/tauri-action@v1
         env:
@@ -132,6 +133,42 @@ jobs:
           releaseDraft: true
           prerelease: false
           generateReleaseNotes: true
+
+      # Tauri notarizes the .app only; the .dmg itself is notarized here too, so the check made
+      # when the downloaded .dmg is opened passes as well. The stapled .dmg then replaces the one
+      # already uploaded (workflow artifact or release asset).
+      - name: Notarize the dmg
+        if: runner.os == 'macOS' && env.APPLE_CERTIFICATE != ''
+        shell: bash
+        run: |
+          dmg=$(find target/universal-apple-darwin/release/bundle/dmg -maxdepth 1 -name '*.dmg' | head -1)
+          xcrun notarytool submit "$dmg" --apple-id "$APPLE_ID" --password "$APPLE_PASSWORD" --team-id "$APPLE_TEAM_ID" --wait --timeout 30m
+          xcrun stapler staple "$dmg"
+          spctl --assess --type open --context context:primary-signature --verbose=4 "$dmg"
+          echo "DMG=$dmg" >> "$GITHUB_ENV"
+
+      - name: Replace the dmg (trial run)
+        if: runner.os == 'macOS' && env.DMG != '' && env.DRY_RUN == 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          name: darwin-universal-dmg
+          path: ${{ env.DMG }}
+          overwrite: true
+
+      - name: Replace the dmg in the draft release
+        if: runner.os == 'macOS' && env.DMG != '' && env.DRY_RUN != 'true'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RELEASE_ID: ${{ steps.release.outputs.releaseId }}
+        run: |
+          api="repos/$GITHUB_REPOSITORY/releases"
+          read -r asset name < <(gh api "$api/$RELEASE_ID/assets" --jq '.[] | select(.name | endswith("_universal.dmg")) | "\(.id) \(.name)"' | head -1)
+          if [ -z "$asset" ]; then echo "::error::no universal .dmg in release $RELEASE_ID"; exit 1; fi
+          gh api -X DELETE "$api/assets/$asset"
+          curl -fsS -X POST -H "Authorization: Bearer $GH_TOKEN" -H "Content-Type: application/x-apple-diskimage" \
+            --data-binary @"$DMG" "https://uploads.github.com/$api/$RELEASE_ID/assets?name=$name" > /dev/null
+          echo "replaced $name"
 
       - name: Check the macOS signature
         if: runner.os == 'macOS' && env.APPLE_CERTIFICATE != ''

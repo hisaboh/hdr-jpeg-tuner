@@ -92,7 +92,7 @@ git push origin main v0.2.0
 1. タグとバージョンが一致するかを確かめる（`set-version.mjs --check`。違えば止まる）
 2. テストを走らせる
 3. アプリをビルドする（macOS は Apple Silicon と Intel の両方を含むユニバーサル版）
-4. macOS 版を署名し、Apple に公証を依頼して、結果を .app に添付する（シークレットがあるとき）
+4. macOS 版を署名し、Apple に公証を依頼して、結果を .app と .dmg の両方に添付する（シークレットがあるとき）
 5. `HDR JPEG Tuner v0.2.0` という **下書き** のリリースを作り、配布物を付ける。リリースノートは前回のタグからのコミットで自動で作る
 
 ### 4. 下書きを確かめる
@@ -103,6 +103,8 @@ GitHub の Releases に下書きができる。公開する前に：
 - macOS 版をダウンロードして開き、警告なしで起動するか。ターミナルでも確かめられる：
 
   ```sh
+  spctl --assess --type open --context context:primary-signature --verbose=4 "HDR JPEG Tuner_0.2.0_universal.dmg"
+  # → accepted  source=Notarized Developer ID
   hdiutil attach "HDR JPEG Tuner_0.2.0_universal.dmg"
   spctl --assess --type execute --verbose=4 "/Volumes/HDR JPEG Tuner/HDR JPEG Tuner.app"
   # → accepted  source=Notarized Developer ID
