@@ -136,6 +136,12 @@ GitHub の Actions タブの「Release → Run workflow」でも、「dry-run」
 
 ## うまくいかなかったとき
 
+- **macOS のジョブが始まらずに打ち切られた**（「The job was not acquired by Runner of type hosted even after multiple attempts」と出て、15分ほどで取り消しになる）：GitHub 側の macOS のビルド用マシンが混んでいて、割り当てられなかった。設定やコードの問題ではなく、ワークフローの待ち時間の設定（`timeout-minutes`）でも防げない。Actions タブでその実行を開き「Re-run failed jobs」を押すか、次のコマンドで、失敗したジョブだけを走らせ直す。Windows 版はやり直さなくてよい。
+
+  ```sh
+  gh run rerun <実行ID> --failed -R hisaboh/hdr-jpeg-tuner
+  ```
+
 - **ビルドが失敗した**：原因を直してコミットし、タグを付け直す。
 
   ```sh
