@@ -87,9 +87,13 @@ Switch the view with the toolbar that appears when you move the pointer over the
 - **SDR effect** ("SDRの効果"): pick one of the thumbnails below. Change their order next to the "SDRの効果" heading.
 - **Effect strength**: set how strongly the effect applies with the slider.
 
-When several photos are selected (⌘-click, Shift-click, ⌘A, or drag a rectangle from an empty spot), the setting you change applies to all of them.
+#### Editing several photos at once
 
-To reuse a photo's settings on others, copy them with ⌘C (or right-click the thumbnail → "設定をコピー"), select the other photos, and paste with ⌘V (or right-click → "設定をペースト"). The HDR strength, effect and amount are all applied, and a paste can be undone in one step.
+There are three ways to give many photos the same settings. Each one can be undone in one step with ⌘Z.
+
+- **Change settings with several photos selected**: select photos with ⌘-click, Shift-click, ⌘A, or by dragging a rectangle from an empty spot, then change a setting. Only the setting you change applies to all of them; each photo keeps its other settings. For example, you can set the HDR strength of all of them and leave each photo's effect as it is.
+- **Copy and paste settings**: select a photo with the settings you want and copy them with ⌘C (or right-click its thumbnail → "設定をコピー"). Then select the other photos and paste with ⌘V (or right-click → "設定をペースト"). The HDR strength, effect and effect strength are all applied together. The copied settings stay while the app is running, so you can paste them in another folder too.
+- **Drag thumbnails onto a group**: the list groups photos with the same settings. Drag a thumbnail onto another group, and the photo gets that group's settings. If you drag a selected thumbnail, all the selected photos move together.
 
 ### 4. Export
 
