@@ -85,6 +85,9 @@ pub struct Entry {
     /// The SDR copy (`SDR/<name>`) was written at the last export.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub exported_sdr: bool,
+    /// In the trash group: left out of the export. The photo file itself is never touched.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub trashed: bool,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -186,21 +189,37 @@ impl Store {
     /// Set a choice; entries that are all default and never exported are dropped.
     /// `manual`: by method id.
     pub fn set(&mut self, name: &str, size: u64, mtime: i64, choice: Choice, manual: Manual) {
-        let e = self.images.entry(name.to_string()).or_insert(Entry { size, mtime, choice: Choice::default(), manual: None, exported: None, exported_gainmap: None, exported_sdr: false });
+        let e = self.images.entry(name.to_string()).or_insert(Entry { size, mtime, choice: Choice::default(), manual: None, exported: None, exported_gainmap: None, exported_sdr: false, trashed: false });
         e.size = size;
         e.mtime = mtime;
         e.choice = choice;
-        let auto_only = manual.is_empty();
         e.manual = Some(manual);
-        if e.choice.is_default() && e.exported.is_none() && auto_only {
+        self.drop_if_default(name);
+    }
+
+    /// Nothing worth keeping: the same as an image never touched.
+    fn drop_if_default(&mut self, name: &str) {
+        let Some(e) = self.images.get(name) else { return };
+        if e.choice.is_default() && e.exported.is_none() && !e.trashed && e.manual.as_ref().is_none_or(|m| m.is_empty()) {
             self.images.remove(name);
         }
+    }
+
+    /// Put an image in the trash group, or take it out; its choice is kept.
+    pub fn set_trashed(&mut self, name: &str, size: u64, mtime: i64, trashed: bool) {
+        let e = self.images.entry(name.to_string()).or_insert(Entry { size, mtime, choice: Choice::default(), manual: None, exported: None, exported_gainmap: None, exported_sdr: false, trashed });
+        e.trashed = trashed;
+        self.drop_if_default(name);
+    }
+
+    pub fn trashed(&self, name: &str) -> bool {
+        self.images.get(name).is_some_and(|e| e.trashed)
     }
 
     pub fn mark_exported(&mut self, name: &str, size: u64, mtime: i64, choice: Choice) {
         let gm = choice.reencodes().then(|| self.gainmap_id().to_string());
         let sdr = self.export_sdr;
-        let e = self.images.entry(name.to_string()).or_insert(Entry { size, mtime, choice: choice.clone(), manual: None, exported: None, exported_gainmap: None, exported_sdr: false });
+        let e = self.images.entry(name.to_string()).or_insert(Entry { size, mtime, choice: choice.clone(), manual: None, exported: None, exported_gainmap: None, exported_sdr: false, trashed: false });
         e.size = size;
         e.mtime = mtime;
         e.exported = Some(choice);
@@ -216,6 +235,25 @@ impl Store {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn trash_keeps_the_choice() {
+        let mut st = Store::new(Path::new("/x"));
+        let fp = Choice { hdr: 80, method: Some("fp_shadow@1".into()), sdr: 40 };
+        st.set("a", 1, 1, fp.clone(), Manual::new());
+        st.set_trashed("a", 1, 1, true);
+        st.set_trashed("b", 1, 1, true);
+        // kept through the file and through a change of the choice
+        let mut st: Store = serde_json::from_slice(&serde_json::to_vec(&st).unwrap()).unwrap();
+        assert!(st.trashed("a") && st.trashed("b") && !st.trashed("c"));
+        st.set("b", 1, 1, Choice::default(), Manual::new());
+        assert!(st.trashed("b"));
+        st.set_trashed("a", 1, 1, false);
+        st.set_trashed("b", 1, 1, false);
+        assert!(!st.trashed("a"));
+        assert_eq!(st.choice("a"), fp);
+        assert!(!st.images.contains_key("b"), "an untouched image leaves nothing behind");
+    }
 
     #[test]
     fn manual_strengths_are_kept_beside_the_choice() {

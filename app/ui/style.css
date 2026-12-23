@@ -87,6 +87,8 @@ body.resizing iframe, body.resizing img { pointer-events: none; }
 .group.collapsed .group-head { margin-bottom: 0; border-bottom-color: transparent; border-radius: 10px; }
 .group.collapsed .chev { transform: rotate(-90deg); }
 .group.collapsed .group-tiles { display: none; }
+.group.trash .group-name { color: var(--muted); }
+.group.trash .tile:not(.sel) { opacity: .55; }
 .group-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 8px; }
 .group.drop { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); background: color-mix(in srgb, var(--accent) 12%, var(--group)); }
 .group.drop .group-head { background: color-mix(in srgb, var(--accent) 18%, var(--group)); }

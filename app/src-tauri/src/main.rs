@@ -96,6 +96,7 @@ struct FileView {
     choice: Choice,
     /// Effects whose strength was set by hand (plain name -> %); the others are automatic.
     manual: store::Manual,
+    trashed: bool,
     exported: Option<Choice>,
     exported_gainmap: Option<String>,
     exported_sdr: bool,
@@ -137,6 +138,7 @@ fn session_view(s: &Session, invalidated: Vec<String>, warning: Option<String>) 
                 name: f.name.clone(),
                 choice: store.choice(&f.name),
                 manual: store.manual(&f.name),
+                trashed: store.trashed(&f.name),
                 exported: store.exported(&f.name),
                 exported_gainmap: store.exported_gainmap(&f.name),
                 exported_sdr: store.exported_sdr(&f.name),
@@ -403,6 +405,21 @@ fn set_choices(state: State<'_, AppState>, indices: Vec<usize>, mut choice: Choi
     s.save()
 }
 
+/// Put images in the trash group, or take them out. Only a mark in the settings file: the photo
+/// files stay where they are (ADR 0016). Also for images that cannot be converted.
+#[tauri::command]
+fn set_trashed(state: State<'_, AppState>, indices: Vec<usize>, trashed: bool) -> Result<(), String> {
+    let s = state.session()?;
+    {
+        let mut store = s.store.lock().unwrap();
+        for &i in &indices {
+            let f = s.files.get(i).ok_or("bad index")?;
+            store.set_trashed(&f.name, f.size, f.mtime, trashed);
+        }
+    }
+    s.save()
+}
+
 /// Long side used to choose the effect strength. The same for every photo, shown or not, so the
 /// result does not depend on which previews happen to be loaded.
 const AUTO_SIDE: usize = 800;
@@ -600,6 +617,9 @@ fn serve(app: &AppHandle, path: &str) -> Response<Vec<u8>> {
 
 fn needs_export(s: &Session, store: &Store, i: usize) -> bool {
     let name = &s.files[i].name;
+    if store.trashed(name) {
+        return false;
+    }
     let choice = store.choice(name);
     if store.only_changed && choice.is_default() && store.exported(name).is_none() {
         return false;
@@ -816,7 +836,7 @@ fn export_one(s: &Session, i: usize, choice: &Choice, gainmap: h2s_core::uhdr::G
 /// Images whose current choice has not been written yet (changes the user would lose).
 fn pending_changes(s: &Session) -> usize {
     let store = s.store.lock().unwrap();
-    s.files.iter().filter(|f| store.choice(&f.name) != store.exported(&f.name).unwrap_or_default() || store.stale(&f.name)).count()
+    s.files.iter().filter(|f| !store.trashed(&f.name)).filter(|f| store.choice(&f.name) != store.exported(&f.name).unwrap_or_default() || store.stale(&f.name)).count()
 }
 
 /// A folder given on the command line (`h2s-app <folder>`) is opened at start.
@@ -854,8 +874,8 @@ fn menu_state(app: AppHandle, states: std::collections::HashMap<String, bool>, c
 }
 
 #[tauri::command]
-fn tile_menu(window: tauri::Window, copy: bool, paste: bool, paste_count: usize) -> Result<(), String> {
-    menu::popup_tile(&window, copy, paste, paste_count).map_err(|e| e.to_string())
+fn tile_menu(window: tauri::Window, copy: bool, paste: bool, paste_count: usize, trash_count: usize, restore_count: usize) -> Result<(), String> {
+    menu::popup_tile(&window, copy, paste, paste_count, trash_count, restore_count).map_err(|e| e.to_string())
 }
 
 #[tauri::command]
@@ -897,7 +917,7 @@ fn main() {
                 let _ = app.emit("menu", id.to_string());
             }
         })
-        .invoke_handler(tauri::generate_handler![startup_path, current_session, statuses, pick_folder, open_folder, gain_info, auto_strengths, prefetch, set_choice, set_choices, prepare, export_start, export_cancel, menu_state, tile_menu, quit])
+        .invoke_handler(tauri::generate_handler![startup_path, current_session, statuses, pick_folder, open_folder, gain_info, auto_strengths, prefetch, set_choice, set_choices, set_trashed, prepare, export_start, export_cancel, menu_state, tile_menu, quit])
         .build(tauri::generate_context!())
         .expect("error while running tauri application")
         .run(|app, event| {

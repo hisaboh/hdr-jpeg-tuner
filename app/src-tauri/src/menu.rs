@@ -52,6 +52,9 @@ pub fn build<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<Menu<R>> {
             &item("copy", "設定をコピー", Some("CmdOrCtrl+C"))?,
             &item("paste", "設定をペースト", Some("CmdOrCtrl+V"))?,
             &sep()?,
+            &item("trash", "ゴミ箱に移動", Some("CmdOrCtrl+Backspace"))?,
+            &item("restore", "ゴミ箱から戻す", None)?,
+            &sep()?,
             &item("select-all", "すべてを選択", Some("CmdOrCtrl+A"))?,
             &item("select-one", "選択を1枚に戻す", None)?,
             &sep()?,
@@ -93,17 +96,27 @@ pub fn build<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<Menu<R>> {
 }
 
 /// The right-click menu of a thumbnail (both platforms). Its items send the same `menu` events
-/// as the menu bar's. paste_count: photos the paste goes to (shown when more than one).
-pub fn popup_tile<R: Runtime>(window: &Window<R>, copy: bool, paste: bool, paste_count: usize) -> tauri::Result<()> {
+/// as the menu bar's. The counts: photos each item goes to (shown when more than one); the trash
+/// items appear only when there is something to move that way.
+pub fn popup_tile<R: Runtime>(window: &Window<R>, copy: bool, paste: bool, paste_count: usize, trash_count: usize, restore_count: usize) -> tauri::Result<()> {
     let app = window.app_handle();
-    let paste_text = if paste_count > 1 { format!("設定をペースト（{paste_count}枚）") } else { "設定をペースト".to_string() };
+    let counted = |text: &str, n: usize| if n > 1 { format!("{text}（{n}枚）") } else { text.to_string() };
+    let paste_text = counted("設定をペースト", paste_count);
     let menu = Menu::with_items(
         app,
         &[
             &MenuItem::with_id(app, "copy", "設定をコピー", copy, Some("CmdOrCtrl+C"))?,
             &MenuItem::with_id(app, "paste", paste_text, paste, Some("CmdOrCtrl+V"))?,
+            &PredefinedMenuItem::separator(app)?,
         ],
     )?;
+    if trash_count > 0 {
+        let key = if cfg!(target_os = "macos") { "CmdOrCtrl+Backspace" } else { "Delete" };
+        menu.append(&MenuItem::with_id(app, "trash", counted("ゴミ箱に移動", trash_count), true, Some(key))?)?;
+    }
+    if restore_count > 0 {
+        menu.append(&MenuItem::with_id(app, "restore", counted("ゴミ箱から戻す", restore_count), true, None::<&str>)?)?;
+    }
     window.popup_menu(&menu)
 }
 
