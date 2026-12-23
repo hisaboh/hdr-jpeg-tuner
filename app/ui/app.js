@@ -367,6 +367,10 @@ function updateCounts() {
   const bad = S.files.filter((f) => f.status && !f.status.ok).length;
   $('grid-count').textContent = `${n}枚` + (bad ? `（対象外 ${bad}枚）` : '') + (S.excluded.length ? `（除外 ${S.excluded.length}枚）` : '')
     + (picked.size > 1 ? ` ・ ${picked.size}枚選択中` : '');
+  // with the thumbnails hidden: changes still go to the whole selection
+  $('p-name').textContent = S.files[sel]?.name ?? '';
+  $('p-count').hidden = picked.size < 2;
+  $('p-count').textContent = `${picked.size}枚選択中`;
   $('grid-count').title = S.excluded.map(([name, e]) => `除外：${name}（${e}）`).join('\n');
   $('b-export').disabled = exporting || autoBusy > 0;
   // reset works on the whole selection: usable when any selected image was changed
@@ -445,6 +449,7 @@ function clickTile(i, e) {
 }
 
 async function prepare() {
+  if (!detailShown()) return;  // done when the panel is shown again
   const i = sel;
   const f = S.files[i];
   if (!f.status || !f.status.ok) return;
@@ -461,6 +466,7 @@ async function prepare() {
 }
 
 function renderDetail() {
+  if (!detailShown()) return;  // nothing to render for a hidden panel; done when it is shown again
   const f = S.files[sel];
   const st = f.status;
   $('d-meta').textContent = st && st.ok ? `HDRの伸びしろ ${st.headroom.toFixed(1)}段` : '';
@@ -821,7 +827,8 @@ function setKeyScope(k) {
 }
 document.addEventListener('pointerdown', (e) => {
   if (e.target.closest('#methods-row')) setKeyScope('methods');
-  else if (e.target.closest('#grid-pane')) setKeyScope('grid');
+  // (with the thumbnails hidden, a click on the photo gives the keys back to the photos)
+  else if (e.target.closest('#grid-pane') || (!gridShown() && e.target.closest('.frame'))) setKeyScope('grid');
 }, true);
 
 // once the shown image is complete, get the next one in display order ready (Rust, in the background)
@@ -1129,19 +1136,49 @@ function message(title, html, buttons = [['OK', null, true]]) {
   box.lastChild.focus();
 }
 
-// ------------------------------------------------------------------ layout (thumbnail panel width)
+// ------------------------------------------------------------------ layout (panels shown, thumbnail panel width)
 
 const LAYOUT_KEY = 'h2s.layout';
-const LAYOUT_DEFAULT = { w: 480 };
-let layout = { w: { ...LAYOUT_DEFAULT, ...JSON.parse(localStorage.getItem(LAYOUT_KEY) || '{}') }.w };
+const LAYOUT_DEFAULT = { w: 480, panels: 'both' };
+// panels: 'both', 'grid' (thumbnails only) or 'detail' (the photo only)
+let layout = { ...LAYOUT_DEFAULT, ...JSON.parse(localStorage.getItem(LAYOUT_KEY) || '{}') };
+if (!['both', 'grid', 'detail'].includes(layout.panels)) layout.panels = 'both';
+const detailShown = () => layout.panels !== 'grid';
+const gridShown = () => layout.panels !== 'detail';
 
 function applyLayout() {
   // keep the detail view usable: clamp to the window size (only for display; the saved width is kept)
-  const w = Math.round(Math.max(180, Math.min(layout.w, innerWidth - 640)));
+  const w = Math.round(Math.max(230, Math.min(layout.w, innerWidth - 640)));
   $('app').style.setProperty('--grid-w', `${w}px`);
+  $('app').dataset.panels = layout.panels;
+  $('p-detail').setAttribute('aria-pressed', String(detailShown()));
+  $('p-detail').title = `メインパネルを${detailShown() ? '隠す（サムネイル一覧だけにする）' : '表示'}（${isMac ? '⌥⌘2' : 'Ctrl+Alt+2'}）`;
   localStorage.setItem(LAYOUT_KEY, JSON.stringify(layout));
   if (sel >= 0 && tiles[sel]) tiles[sel].scrollIntoView({ block: 'nearest' });
 }
+
+/** Show or hide a panel ('grid' or 'detail'). Hiding the only one shown brings up the other. */
+function togglePanel(which) {
+  const other = which === 'grid' ? 'detail' : 'grid';
+  const hadDetail = detailShown();
+  if (hadDetail) showDefault(false);
+  layout.panels = layout.panels === 'both' || layout.panels === which ? other : 'both';
+  setKeyScope('grid');  // the arrow keys go to the photos again
+  applyLayout();
+  if (S && sel >= 0 && detailShown() && !hadDetail) {
+    // what was skipped while it was hidden
+    ranking = null;
+    waitReady(`${S.id}/${sel}`);
+    renderDetail();
+    afterReady(prepare);
+  }
+  updateMenu();
+}
+$('p-grid').setAttribute('aria-pressed', 'true');
+$('p-grid').title = `サムネイル一覧を隠す（${isMac ? '⌥⌘1' : 'Ctrl+Alt+1'}）`;
+$('p-back').title = `サムネイル一覧を表示（${isMac ? '⌥⌘1' : 'Ctrl+Alt+1'}）`;
+$('p-grid').onclick = $('p-back').onclick = () => togglePanel('grid');
+$('p-detail').onclick = () => togglePanel('detail');
 
 $('split').addEventListener('pointerdown', (e) => {
   const split = $('split');
@@ -1151,7 +1188,7 @@ $('split').addEventListener('pointerdown', (e) => {
   split.classList.add('drag');
   document.body.classList.add('resizing');
   split.onpointermove = (m) => {
-    layout.w = Math.max(180, Math.min(start.w + (m.clientX - start.x), innerWidth - 640));
+    layout.w = Math.max(230, Math.min(start.w + (m.clientX - start.x), innerWidth - 640));
     applyLayout();
   };
   split.onpointerup = () => {
@@ -1209,10 +1246,11 @@ function chooseLayout() {
 }
 
 function applyView() {
-  if (!img.w || !S || sel < 0) return;
+  if (!img.w || !S || sel < 0 || !detailShown()) return;
   chooseLayout();
   const fr = frames()[0];
   const fw = fr.clientWidth, fh = fr.clientHeight;
+  if (!fw || !fh) return;  // hidden: the zoom and position are kept
   const fitS = Math.min(fw / img.w, fh / img.h);
   if (view.fit || view.s <= fitS * 1.001) { view.fit = true; view.s = fitS; view.u = 0.5; view.v = 0.5; }
   view.s = Math.min(view.s, 8 / dpr());
@@ -1328,7 +1366,7 @@ function requestHiRes() {
 // While held, both views show the defaults: the original HDR (strength 100 %) and the camera SDR.
 
 function showDefault(on) {
-  if (holdingDefault === on || sel < 0 || !S.files[sel].status?.ok) return;
+  if (holdingDefault === on || (on && !detailShown()) || sel < 0 || !S.files[sel].status?.ok) return;
   holdingDefault = on;
   const c = S.files[sel].choice;
   $('d-default').classList.toggle('on', on);
@@ -1675,6 +1713,11 @@ document.addEventListener('keydown', (e) => {
   // undo: ⌘Z (Windows Ctrl+Z); redo: ⇧⌘Z (Windows Ctrl+Y or Ctrl+Shift+Z)
   const mod = isMac ? e.metaKey && !e.ctrlKey : e.ctrlKey && !e.metaKey;
   if (isMac && mod && MENU_KEYS.has(e.key.toLowerCase())) return;  // the menu bar does these
+  if (!isMac && mod && e.altKey && ['Digit1', 'Digit2'].includes(e.code)) {
+    e.preventDefault();
+    runMenu(e.code === 'Digit1' ? 'panel-grid' : 'panel-detail');
+    return;
+  }
   if (mod && !e.altKey && ['z', 'y'].includes(e.key.toLowerCase())) {
     const k = e.key.toLowerCase();
     if (k === 'y' && isMac) return;
@@ -1697,7 +1740,7 @@ document.addEventListener('keydown', (e) => {
   }
   if (e.key === 'Escape' && keyScope === 'methods') { setKeyScope('grid'); return; }
   if (e.key === 'Escape' && picked.size > 1) { select(sel); return; }
-  if (!e.altKey && !e.ctrlKey) {
+  if (!e.altKey && !e.ctrlKey && detailShown()) {
     const zk = { '0': fitView, '1': () => zoomAt(1 / dpr()), '+': () => zoomStep(Math.SQRT2), '=': () => zoomStep(Math.SQRT2), '-': () => zoomStep(1 / Math.SQRT2) }[e.key];
     if (zk) { zk(); e.preventDefault(); return; }
   }
@@ -1795,6 +1838,8 @@ const MENU_ACTIONS = {
   'select-all': () => { picked = new Set(order); select(sel, 'keep'); },
   'select-one': () => select(sel),
   reset: () => $('d-reset').click(),
+  'panel-grid': () => togglePanel('grid'),
+  'panel-detail': () => togglePanel('detail'),
   'mode-overlay': () => setMode('overlay'),
   'mode-side': () => setMode('side'),
   'mode-hdr': () => setMode('hdr'),
@@ -1807,18 +1852,21 @@ const MENU_ACTIONS = {
 };
 function menuEnabled() {
   const open = !!S && sel >= 0 && $('modal').hidden;
-  const shown = open && !!S.files[sel]?.status?.ok;
+  const ok = open && !!S.files[sel]?.status?.ok;
+  const main = open && detailShown();
+  const shown = ok && main;
   return {
     open: !exporting && $('modal').hidden,
     export: !!S && !exporting && !autoBusy && $('modal').hidden,
     undo: open && history.done.length > 0,
     redo: open && history.undone.length > 0,
-    copy: shown,
+    copy: ok,
     paste: open && !!clip && pasteTargets().length > 0,
     'select-all': open,
     'select-one': open && picked.size > 1,
     reset: open && !$('d-reset').disabled,
-    'mode-overlay': open, 'mode-side': open, 'mode-hdr': open, 'mode-sdr': open,
+    'panel-grid': open, 'panel-detail': open,
+    'mode-overlay': main, 'mode-side': main, 'mode-hdr': main, 'mode-sdr': main,
     'zoom-fit': shown, 'zoom-100': shown, 'zoom-in': shown, 'zoom-out': shown,
     default: shown,
   };
@@ -1829,7 +1877,7 @@ function runMenu(id) {
 function updateMenu() {
   if (!isMac) return;
   const st = menuEnabled();
-  const checked = { default: holdingDefault };
+  const checked = { default: holdingDefault, 'panel-grid': gridShown(), 'panel-detail': detailShown() };
   const k = JSON.stringify([st, checked]);
   if (k === menuSent) return;
   menuSent = k;

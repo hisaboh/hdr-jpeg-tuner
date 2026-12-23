@@ -282,6 +282,23 @@ button.hold.on { background: var(--accent); color: var(--accent-ink); border-col
    tauri.conf.json), and the two top rows are where the window is dragged from */
 body.mac #grid-head { padding-left: 84px; min-height: 44px; }
 
+/* one panel alone: data-panels = both | grid (thumbnails only) | detail (photo only) */
+#app[data-panels=grid], #app[data-panels=detail] { grid-template-columns: minmax(0, 1fr); }
+#app[data-panels=grid] { grid-template-areas: "grid"; }
+#app[data-panels=detail] { grid-template-areas: "detail"; }
+#app[data-panels=grid] :is(#split, #detail), #app[data-panels=detail] :is(#split, #grid-pane) { display: none; }
+#grid-count { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pane-btns { display: flex; flex: none; }
+#grid-head .icon-btn { flex: none; }
+.icon-btn .part { opacity: 0; }
+.icon-btn[aria-pressed=true] .part { opacity: .75; }
+/* the same row as #grid-head, over the photo's panel; the margin takes back #detail's gap */
+#pane-back { display: none; flex: none; align-items: center; gap: 10px; min-height: 40px; padding: 6px 14px 6px 10px; margin-bottom: -10px; background: var(--panel); border-bottom: 1px solid var(--line); }
+#app[data-panels=detail] #pane-back { display: flex; }
+body.mac #pane-back { padding-left: 84px; min-height: 44px; }  /* beside the window buttons */
+#p-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); }
+#p-count { flex: none; background: var(--accent); color: var(--accent-ink); font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 10px; }
+
 /* floating toolbar: view modes, zoom, default / reset, over the bottom middle of the photos */
 #toolbar {
   position: absolute; left: 50%; top: 0; transform: translateX(-50%); z-index: 6;

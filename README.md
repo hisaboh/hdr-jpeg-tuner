@@ -118,6 +118,7 @@ For macOS (on Windows use Ctrl instead of ⌘).
 | Add to the selection | Shift + arrow, ⌘-click, Shift-click |
 | Select all / back to one photo | ⌘A / Esc |
 | Switch effects | click the effect row, then ← → |
+| Show or hide the thumbnail list / main panel | ⌥⌘1 / ⌥⌘2 (Windows: Ctrl+Alt+1 / 2) |
 | Overlay / side by side / HDR only / SDR only | ⌘1 / ⌘2 / ⌘3 / ⌘4 |
 | Fit / 100% | 0 (or ⌘0) / 1 |
 | Zoom in / out | + / − |

@@ -63,6 +63,10 @@ pub fn build<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<Menu<R>> {
         "表示",
         true,
         &[
+            // ticked while shown; hiding the only one shown brings up the other (the page decides)
+            &CheckMenuItem::with_id(app, "panel-grid", "サムネイル一覧", false, true, Some("CmdOrCtrl+Alt+1"))?,
+            &CheckMenuItem::with_id(app, "panel-detail", "メインパネル", false, true, Some("CmdOrCtrl+Alt+2"))?,
+            &sep()?,
             &item("mode-overlay", "重ねる", Some("CmdOrCtrl+1"))?,
             &item("mode-side", "並べる", Some("CmdOrCtrl+2"))?,
             &item("mode-hdr", "HDRだけ", Some("CmdOrCtrl+3"))?,
