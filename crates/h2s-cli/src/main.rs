@@ -17,7 +17,7 @@ fn main() -> ExitCode {
         Some("render") => render(&args[1..]),
         Some("rank") => rank(&args[1..]),
         _ => {
-            eprintln!("usage:\n  h2s info <file>...\n  h2s convert <in> -o <out> [--hdr 100] [--method mertens|bt2390|guided|hable --sdr 100] [--gm original|full]\n  h2s render <in> -o <out.jpg> [--size 2400] [--hdr 100] [--method m --sdr 100] [--uhdr [--gm original|full|2]]");
+            eprintln!("usage:\n  h2s info <file>...\n  h2s convert <in> -o <out> [--hdr 100] [--method mertens|bt2390|guided|hable|clear|... --sdr 100] [--gm original|full]\n  h2s render <in> -o <out.jpg> [--size 2400] [--hdr 100] [--method m --sdr 100] [--uhdr [--gm original|full|2]]");
             return ExitCode::from(2);
         }
     };

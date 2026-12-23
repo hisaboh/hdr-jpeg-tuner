@@ -94,6 +94,8 @@ impl AppState {
 struct FileView {
     name: String,
     choice: Choice,
+    /// Effects whose strength was set by hand (plain name -> %); the others are automatic.
+    manual: store::Manual,
     exported: Option<Choice>,
     exported_gainmap: Option<String>,
     exported_sdr: bool,
@@ -134,6 +136,7 @@ fn session_view(s: &Session, invalidated: Vec<String>, warning: Option<String>) 
             .map(|(i, f)| FileView {
                 name: f.name.clone(),
                 choice: store.choice(&f.name),
+                manual: store.manual(&f.name),
                 exported: store.exported(&f.name),
                 exported_gainmap: store.exported_gainmap(&f.name),
                 exported_sdr: store.exported_sdr(&f.name),
@@ -365,13 +368,13 @@ fn statuses(state: State<'_, AppState>, session: u64) -> Result<Vec<Option<FileS
 // --------------------------------------------------------------------------- choices
 
 #[tauri::command]
-fn set_choice(state: State<'_, AppState>, index: usize, choice: Choice) -> Result<(), String> {
-    set_choices(state, vec![index], choice)
+fn set_choice(state: State<'_, AppState>, index: usize, choice: Choice, manual: store::Manual) -> Result<(), String> {
+    set_choices(state, vec![index], choice, manual)
 }
 
 /// Give several images the same choice (moving a multi-selection to a group); saved once.
 #[tauri::command]
-fn set_choices(state: State<'_, AppState>, indices: Vec<usize>, mut choice: Choice) -> Result<(), String> {
+fn set_choices(state: State<'_, AppState>, indices: Vec<usize>, mut choice: Choice, manual: store::Manual) -> Result<(), String> {
     let s = state.session()?;
     {
         let status = s.status.lock().unwrap();
@@ -389,14 +392,34 @@ fn set_choices(state: State<'_, AppState>, indices: Vec<usize>, mut choice: Choi
         choice.sdr = 0;
     }
     choice.settings()?;
+    let manual = manual.into_iter().map(|(m, t)| Ok((store::method_id(m.parse::<Method>()?), t))).collect::<Result<store::Manual, String>>()?;
     {
         let mut store = s.store.lock().unwrap();
         for &i in &indices {
             let f = &s.files[i];
-            store.set(&f.name, f.size, f.mtime, choice.clone());
+            store.set(&f.name, f.size, f.mtime, choice.clone(), manual.clone());
         }
     }
     s.save()
+}
+
+/// Long side used to choose the effect strength. The same for every photo, shown or not, so the
+/// result does not depend on which previews happen to be loaded.
+const AUTO_SIDE: usize = 800;
+
+/// The strengths (%) that suit a photo, one for each given effect (automatic strength, ADR 0006).
+/// Only computed here; the page saves them with the choice.
+#[tauri::command]
+async fn auto_strengths(state: State<'_, AppState>, index: usize, methods: Vec<String>) -> Result<Vec<u32>, String> {
+    let s = state.session()?;
+    let ms = methods.iter().map(|m| m.parse::<Method>()).collect::<Result<Vec<_>, _>>()?;
+    tauri::async_runtime::spawn_blocking(move || {
+        let src = Source::from_bytes(s.read(index)?).map_err(|e| e.to_string())?;
+        let d = src.decode(Some(AUTO_SIDE)).map_err(|e| e.to_string())?;
+        Ok(ms.into_iter().map(|m| d.auto_strength(m)).collect())
+    })
+    .await
+    .map_err(|e| e.to_string())?
 }
 
 /// What the GPU viewer needs to rebuild the HDR from the base and the gain map (ADR 0004).
@@ -874,7 +897,7 @@ fn main() {
                 let _ = app.emit("menu", id.to_string());
             }
         })
-        .invoke_handler(tauri::generate_handler![startup_path, current_session, statuses, pick_folder, open_folder, gain_info, prefetch, set_choice, set_choices, prepare, export_start, export_cancel, menu_state, tile_menu, quit])
+        .invoke_handler(tauri::generate_handler![startup_path, current_session, statuses, pick_folder, open_folder, gain_info, auto_strengths, prefetch, set_choice, set_choices, prepare, export_start, export_cancel, menu_state, tile_menu, quit])
         .build(tauri::generate_context!())
         .expect("error while running tauri application")
         .run(|app, event| {

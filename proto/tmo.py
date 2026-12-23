@@ -10,6 +10,8 @@ from typing import Callable
 import cv2
 import numpy as np
 
+import uhdr
+
 EPS = 1e-6
 MID_GRAY = 0.18
 LUMA = np.array([0.2126, 0.7152, 0.0722], np.float32)
@@ -323,6 +325,80 @@ def op_gainmask(hdr, peak, gain_mask=None, clarity=0.6, radius_frac=0.03, **_):
     return reapply_color(hdr, y, y_out.astype(np.float32))
 
 
+# Shadow curve that brings the camera SDR of a Sigma BF closer to the original Sigma fp.
+# sRGB code values (0..255), in -> out. Rough estimate from three published fp vs BF / fp II
+# comparisons: the BF lifts the shadows just above black, midtones and highlights match.
+FP_SHADOW_KNOTS = ((0, 27, 42, 64, 87, 118, 255), (0, 20, 34, 53, 78, 118, 255))
+
+
+def _monotone_lut(xs, ys, n=4096):
+    """Fritsch-Butland monotone cubic through the knots, sampled on 0..1."""
+    x, y = np.asarray(xs, np.float64) / 255, np.asarray(ys, np.float64) / 255
+    h, d = np.diff(x), np.diff(y) / np.diff(x)
+    w1, w2 = 2 * h[1:] + h[:-1], h[1:] + 2 * h[:-1]
+    m = np.concatenate([[d[0]], (w1 + w2) / (w1 / d[:-1] + w2 / d[1:]), [d[-1]]])
+    m[-2] = d[-1]  # the last segment is a straight line (identity for FP_SHADOW_KNOTS)
+    t = np.linspace(0, 1, n)
+    k = np.clip(np.searchsorted(x, t, side="right") - 1, 0, len(h) - 1)
+    u = (t - x[k]) / h[k]
+    return t, (y[k] * (1 + 2 * u) * (1 - u) ** 2 + m[k] * h[k] * u * (1 - u) ** 2
+               + y[k + 1] * u * u * (3 - 2 * u) + m[k + 1] * h[k] * u * u * (u - 1))
+
+
+def _shadow_curve(y, strength=1.0):
+    e = uhdr.linear_to_srgb(y)
+    t, lut = _monotone_lut(*FP_SHADOW_KNOTS)
+    return uhdr.srgb_to_linear(e + strength * (np.interp(e, t, lut).astype(np.float32) - e))
+
+
+def _smoothstep(x, a, b):
+    u = np.clip((x - a) / (b - a), 0, 1)
+    return u * u * (3 - 2 * u)
+
+
+def _lstar(y):
+    return np.where(y > 0.008856, 116 * np.cbrt(y) - 16, 903.3 * y).astype(np.float32)
+
+
+def _shadow_strength(L):
+    """1 .. 0.2: weaker when the photo already has deep shadows."""
+    return 1 - 0.8 * float(_smoothstep(float((L < 5).mean()), 0.05, 0.27))
+
+
+def op_fp_shadow(hdr, peak, sdr=None, **_):
+    """Tighten the shadows of the camera SDR (linear). Works on `sdr`, not on the HDR."""
+    y = luminance(sdr)
+    return reapply_color(sdr, y, _shadow_curve(y))
+
+
+def op_clear(hdr, peak, sdr=None, detail=0.6, radius_frac=0.03, white=97.0, max_white_ev=0.0, **_):
+    """fp_shadow (weaker when the shadows are already deep) + highlight contrast from the gain map.
+
+    Highlights get back `detail` x the local variation of the gain, i.e. the contrast the camera
+    moved out of the SDR; the overall gain is left out, so they are not brightened as a whole.
+    If the brightest parts stop short of `white` (L*), they are lifted by up to max_white_ev.
+    """
+    y = luminance(sdr)
+    L = _lstar(y)
+    y1 = _shadow_curve(y, _shadow_strength(L))
+    g = np.log2((luminance(hdr) + 1 / 64) / (y + 1 / 64)).astype(np.float32)
+    r = max(2, int(radius_frac * np.hypot(*g.shape)))
+    # Usually the camera compresses highlights only. When the midtones are compressed too (a bright
+    # subject on black, exposed for the highlights), restore those as well, across strong edges.
+    mid = (L > 30) & (L < 50)
+    wide = float(_smoothstep(np.median(g[mid]), 0.45, 0.9)) if mid.mean() > 0.005 else 0.0
+    mask = _smoothstep(L, 45, 65)
+    mask = mask + wide * np.maximum(_smoothstep(g, 0.3, 0.9) - mask, 0)
+    ev = detail * mask * (g - guided_filter(g, g, r, 0.05 + 0.45 * wide))
+    top = np.percentile(y, 99.5)
+    ev += np.clip(np.log2(((white + 16) / 116) ** 3 / max(top, EPS)), 0, max_white_ev) * _smoothstep(L, 55, 85)
+    ev = np.where(ev > 0, ev * (1 - _smoothstep(L, 90, 99)), ev)  # keep near-white tones off pure white
+    y2 = y1 * np.exp2(ev)
+    room = np.maximum(1 - y1, 1e-3)  # roll off into white instead of clipping
+    y2 = np.where(ev > 0, y1 + room * (1 - np.exp(-np.maximum(y2 - y1, 0) / room)), y2)
+    return reapply_color(sdr, y, y2.astype(np.float32))
+
+
 OPERATORS: dict[str, tuple[Callable, dict, str]] = {
     "linear_scale": (op_linear_scale, {}, "HDRを単純に 1/peak 倍（基準）"),
     "clip": (op_clip, {}, "HDRをSDR白で単純クリップ（基準）"),
@@ -338,4 +414,7 @@ OPERATORS: dict[str, tuple[Callable, dict, str]] = {
     "llf": (op_llf, {}, "Local Laplacian Filter"),
     "mertens": (op_mertens, {}, "露出合成 (Mertens)"),
     "gainmask": (op_gainmask, {}, "ゲインマップをマスクに局所コントラスト"),
+    "fp_shadow": (op_fp_shadow, {}, "カメラのSDRの暗部を fp 風に締める"),
+    "clear": (op_clear, {}, "fp 風の暗部 ＋ ゲインマップで明部のコントラストを戻す"),
+    "clear_white": (op_clear, {"max_white_ev": 0.35}, "clear ＋ 白の持ち上げ"),
 }

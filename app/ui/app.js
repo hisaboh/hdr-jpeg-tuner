@@ -18,6 +18,8 @@ const METHODS = {
   drago: { name: 'Drago', sub: '平坦・明るい' },
   llf: { name: 'Laplacian', sub: '局所コントラスト' },
   gainmask: { name: 'Gain Mask', sub: '明部だけ強調' },
+  fp_shadow: { name: 'fp Style', sub: 'fp風に締める' },
+  clear: { name: 'Clear', sub: '抜けを良く' },
 };
 const DEFAULT = { hdr: 100, method: null, sdr: 0 };
 
@@ -39,6 +41,8 @@ const isMac = navigator.userAgent.includes('Mac');
 if (isMac) document.body.classList.add('mac');  // window buttons over the content
 const plain = (m) => (m ? m.split('@')[0] : null);
 const same = (a, b) => !!a && !!b && a.hdr === b.hdr && plain(a.method) === plain(b.method) && a.sdr === b.sdr;
+// the same result and the same automatic / by-hand state (`manual`: effect -> % set by hand)
+const sameState = (a, b) => same(a, b) && Object.keys({ ...a.manual, ...b.manual }).every((m) => a.manual[m] === b.manual[m]);
 const isDefault = (c) => c.hdr === 100 && (!c.method || c.sdr === 0);
 const reencodes = (c) => !!c.method && c.sdr > 0;
 const gmId = () => (S.exact_hdr ? 'full' : 'original');
@@ -72,7 +76,8 @@ async function open(path) {
 
 async function show(view) {
   S = view;
-  S.files.forEach((f) => { f.choice.method = plain(f.choice.method); });
+  S.files.forEach((f) => { f.choice.method = plain(f.choice.method); f.choice.manual = f.manual || {}; f.seq = 0; });
+  autos.clear();
   $('welcome').hidden = true;
   $('app').hidden = false;
   saveUsage();
@@ -259,7 +264,8 @@ function tilePointerDown(e, i) {
       const c = d.target.groupChoice;
       if (d.items.length === 1) select(i);
       else if (!picked.has(sel)) select(i, 'keep');
-      setChoices(d.items, { hdr: c.hdr, method: c.method, sdr: c.sdr });
+      // exactly the group's strength: by hand from now on
+      setChoices(d.items, (own) => byHand({ ...own, hdr: c.hdr, method: c.method }, c.sdr));
     }
   };
 }
@@ -362,7 +368,7 @@ function updateCounts() {
   $('grid-count').textContent = `${n}枚` + (bad ? `（対象外 ${bad}枚）` : '') + (S.excluded.length ? `（除外 ${S.excluded.length}枚）` : '')
     + (picked.size > 1 ? ` ・ ${picked.size}枚選択中` : '');
   $('grid-count').title = S.excluded.map(([name, e]) => `除外：${name}（${e}）`).join('\n');
-  $('b-export').disabled = exporting;
+  $('b-export').disabled = exporting || autoBusy > 0;
   // reset works on the whole selection: usable when any selected image was changed
   const f = S.files[sel];
   $('d-reset').disabled = !f || !f.status?.ok
@@ -397,6 +403,7 @@ function afterReady(f) {
 
 /** Show image i in the detail. mode: 'only' (single selection), 'add' (keep the others), 'keep'. */
 function select(i, mode = 'only') {
+  hoverSeq++;
   clearTimeout(hoverTimer);
   if (i !== sel) endDefault();
   hovering = null;
@@ -514,16 +521,24 @@ function setSdrImage(c = S.files[sel].choice) {
 
 let hovering = null;   // choice previewed while the pointer is over an effect thumbnail
 let hoverTimer = 0;
-function startHover(patch) {
+let hoverSeq = 0;
+function startHover(i, m) {
   clearTimeout(hoverTimer);
+  const seq = ++hoverSeq;
   // a short delay: sweeping across the row does not request every effect
-  hoverTimer = setTimeout(() => {
-    if (sel < 0) return;
-    hovering = { ...S.files[sel].choice, ...patch };
+  hoverTimer = setTimeout(async () => {
+    if (sel !== i) return;
+    const c = withMethod(S.files[i].choice, m);
+    if (c.sdr === null) {
+      try { [c.sdr] = await autoStrengths(i, [m]); } catch { return; }
+      if (seq !== hoverSeq || sel !== i) return;
+    }
+    hovering = c;
     setSdrImage(hovering);
   }, 60);
 }
 function endHover() {
+  hoverSeq++;
   clearTimeout(hoverTimer);
   if (!hovering) return;
   hovering = null;
@@ -543,7 +558,7 @@ const SLIDERS = {
   },
   'sl-sdr': {
     preview: (v) => setSdrImage({ ...S.files[sel].choice, sdr: v }),
-    commit: (v) => change({ sdr: v }),
+    commit: (v) => change((c) => byHand(c, v)),
     snap: [100],
   },
 };
@@ -562,7 +577,103 @@ function setSlider(id, value, disabled) {
   el.classList.toggle('disabled', disabled);
   el.querySelector('output').textContent = disabled && id === 'sl-sdr' ? '—' : pct(value);
   el.style.setProperty('--fill', `${(value / 125) * 100}%`);
+  if (id === 'sl-sdr') renderAuto();
 }
+
+// ---- automatic strength (the wand next to the SDR effect's %, ADR 0006)
+// On or off for each photo and effect; on unless the strength was set by hand (choice.manual).
+// On: the strength is the one Rust finds for the photo. In a wanted choice, sdr null = that one.
+
+const isAuto = (c) => !!c.method && !(plain(c.method) in c.manual);
+/** The choice with this strength, set by hand for its effect. */
+const byHand = (c, v) => (c.method ? { ...c, sdr: v, manual: { ...c.manual, [plain(c.method)]: v } } : { ...c, sdr: 0 });
+/** The choice with its effect on automatic. */
+function byAuto(c) {
+  if (!c.method) return c;
+  const manual = { ...c.manual };
+  delete manual[plain(c.method)];
+  return { ...c, sdr: null, manual };
+}
+/** The choice with another effect: at the strength set by hand for it, else automatic. */
+const withMethod = (c, m) => (m === 'camera' ? { ...c, method: null, sdr: 0 } : { ...c, method: m, sdr: c.manual[m] ?? null });
+
+const autos = new Map();  // `photo/effect` -> promise of the % (this folder)
+let autoBusy = 0;
+function autoStrengths(i, methods) {
+  const key = (m) => `${i}/${m}`;
+  const missing = methods.filter((m) => !autos.has(key(m)));
+  if (missing.length) {
+    const all = invoke('auto_strengths', { index: i, methods: missing });
+    missing.forEach((m, k) => {
+      const p = all.then((r) => r[k]);
+      autos.set(key(m), p);
+      p.catch(() => { if (autos.get(key(m)) === p) autos.delete(key(m)); });  // asked again next time
+    });
+  }
+  return Promise.all(methods.map((m) => autos.get(key(m))));
+}
+
+/**
+ * setChoices for wanted choices whose strength may be automatic: finds those first, so that the
+ * change is one save and one step of the history. A photo whose effect is changed in the meantime
+ * is left alone.
+ */
+async function applyChoices(indices, make) {
+  const session = S.id;
+  const wanted = indices.map((i) => {
+    const f = S.files[i], c = make(f.choice);
+    // (a change of the HDR strength alone does not disturb an effect being worked out)
+    if (!sameState({ ...f.choice, hdr: 0 }, { ...c, hdr: 0 })) f.seq++;
+    return { i, seq: f.seq, c };
+  });
+  const found = new Map();
+  const queue = wanted.filter((w) => w.c.sdr === null);
+  const total = queue.length;
+  let error = null;
+  if (total) {
+    let n = 0;
+    // two at a time: each decodes a full-size photo
+    const worker = async () => {
+      for (let w = queue.shift(); w && S.id === session; w = queue.shift()) {
+        try { found.set(w.i, (await autoStrengths(w.i, [plain(w.c.method)]))[0]); } catch (e) { error = e; }
+        if (total > 1 && S.id === session) toast(`自動調整中… ${++n} / ${total}枚`);
+      }
+    };
+    autoBusy++;
+    renderAuto();
+    updateCounts();
+    await Promise.all([worker(), worker()]);
+    autoBusy--;
+    updateCounts();
+    if (S.id !== session) return false;
+  }
+  const fits = wanted.filter((w) => S.files[w.i].seq === w.seq && (w.c.sdr !== null || found.has(w.i))).map((w) => w.i);
+  const ok = await setChoices(fits, (c, i) => { const w = make(c); return w.sdr === null ? { ...w, sdr: found.get(i) } : w; });
+  if (S.id !== session) return false;
+  if (error) {
+    if (sel >= 0) renderDetail();
+    message('自動調整できない写真がありました', esc(String(error)));
+  } else if (ok && total > 1) toast(`${total}枚を写真ごとに自動調整しました`);
+  renderAuto();
+  return ok && !error;
+}
+
+function renderAuto() {
+  const f = S?.files[sel];
+  const b = $('b-auto');
+  const usable = !!f?.status?.ok && !!f.choice.method;
+  const on = usable && isAuto(f.choice);
+  b.disabled = !usable;
+  b.classList.toggle('on', on);
+  b.classList.toggle('busy-auto', autoBusy > 0);
+  b.setAttribute('aria-pressed', String(on));
+  b.title = `効果の強さの自動調整：${on ? 'オン' : 'オフ'}（この写真のこの効果だけ。スライダーを動かすとオフになります）`;
+}
+// the other way round for the shown photo; the rest of the selection follows it
+$('b-auto').onclick = () => {
+  const on = isAuto(S.files[sel].choice);
+  change(on ? (c) => byHand(c, c.sdr) : byAuto);
+};
 
 for (const id of Object.keys(SLIDERS)) {
   const el = $(id);
@@ -625,7 +736,7 @@ function renderMethods() {
         b.classList.remove('wait');
         if (cards.key !== key) return;
         if (m === first) later.forEach((go) => go());
-        if (--cards.left === 0) { requestHiRes(); prefetchNext(i); }
+        if (--cards.left === 0) { requestHiRes(); prefetchNext(i); warmAuto(i); }
       };
       const go = () => { im.src = `${BASE}sdr/${S.id}/${i}/${m}/${m === 'camera' ? 0 : 100}`; };
       if (m === first) afterReady(go); else later.push(go);
@@ -648,10 +759,13 @@ function renderMethods() {
       : sortMode === 'structure' ? `構造の一致 ${ranking[k].q.toFixed(3)}（1に近いほど似ている）`
       : `HDRとの差 ${(-ranking[k].q * 1000).toFixed(1)}（小さいほど似ている）`;
     // another image of the selection keeps its own strength when it already has this effect
-    const pick = (c) => (m === 'camera' ? { method: null, sdr: 0 } : { method: m, sdr: plain(c.method) === m ? c.sdr : 100 });
-    b.onclick = () => { endHover(); change(pick); };
+    b.onclick = () => {
+      endHover();
+      cards.map.forEach((x) => x.classList.toggle('on', x === b));  // at once, also when the strength takes a moment
+      change((c) => withMethod(c, m));
+    };
     // hovering shows the effect in the SDR view; leaving goes back to the current choice
-    b.onmouseenter = () => startHover(pick(f.choice));
+    b.onmouseenter = () => startHover(sel, m);
     if (el.children[k] !== b) el.insertBefore(b, el.children[k] || null);
   });
   revealMethod();
@@ -717,6 +831,11 @@ function prefetchNext(i) {
   invoke('prefetch', { index: next, hdr: S.files[next].choice.hdr, sort: ranked(sortMode) ? sortMode : 'none' }).catch(() => {});
 }
 
+// the shown photo's automatic strengths, ready before an effect is chosen
+function warmAuto(i) {
+  if (S.files[i]?.status?.ok) autoStrengths(i, METHOD_ORDER.filter((m) => m !== 'camera')).catch(() => {});
+}
+
 /**
  * A change made in the detail. It goes to every selected image (ADR 0016): only the fields the
  * change touches, so each image keeps the rest of its own choice. patch: object, or a function
@@ -724,7 +843,7 @@ function prefetchNext(i) {
  */
 function change(patch) {
   const targets = picked.has(sel) ? [...picked].filter((i) => i === sel || !S.files[i].status || S.files[i].status.ok) : [sel];
-  return setChoices(targets, (c) => ({ ...c, ...(typeof patch === 'function' ? patch(c) : patch) }));
+  return applyChoices(targets, (c) => ({ ...c, ...(typeof patch === 'function' ? patch(c) : patch) }));
 }
 
 /**
@@ -738,7 +857,9 @@ async function setChoices(indices, next, { record = true } = {}) {
   for (const i of indices) {
     const c = { ...make(prev.get(i), i) };
     if (!c.method) c.sdr = 0;
-    if (!same(prev.get(i), c)) want.set(i, c);
+    if (!sameState(prev.get(i), c)) want.set(i, c);
+    // a newer effect or strength: an automatic one still being worked out is dropped
+    if (!sameState({ ...prev.get(i), hdr: 0 }, { ...c, hdr: 0 })) S.files[i].seq++;
   }
   const todo = [...want.keys()];
   if (!todo.length) return true;
@@ -764,7 +885,7 @@ async function setChoices(indices, next, { record = true } = {}) {
   let error = null;
   await Promise.all([...batches.values()].map(async (ix) => {
     try {
-      await invoke('set_choices', { indices: ix, choice: want.get(ix[0]) });
+      await invoke('set_choices', { indices: ix, choice: want.get(ix[0]), manual: want.get(ix[0]).manual });
     } catch (e) {
       failed.push(...ix);
       error = e;
@@ -789,7 +910,7 @@ async function setChoices(indices, next, { record = true } = {}) {
 // ⌘C (or the right-click menu) copies the shown photo's choice; ⌘V gives it to every selected
 // photo (one step of the history). Kept in the app (not the system clipboard), also across folders.
 
-let clip = null;  // copied choice {hdr, method, sdr}
+let clip = null;  // copied choice {hdr, method, sdr, manual}
 
 /** The photos a paste goes to: the selection (photos that cannot be converted are left out). */
 function pasteTargets() {
@@ -807,10 +928,15 @@ async function pasteSettings() {
   const targets = pasteTargets();
   if (!clip || !targets.length) return;
   const c = { ...clip };
-  if (await setChoices(targets, c)) toast(`${targets.length}枚に設定をペーストしました（${choiceLabel(c)}）`);
+  // an automatic strength is pasted as automatic: each photo gets its own
+  const paste = (own) => {
+    const to = { ...own, hdr: c.hdr, method: c.method };
+    return isAuto(c) ? byAuto(to) : byHand(to, c.sdr);
+  };
+  if (await applyChoices(targets, paste)) toast(`${targets.length}枚に設定をペーストしました（${choiceLabel(c)}）`);
 }
 function choiceLabel(c) {
-  const m = c.method ? `${METHODS[plain(c.method)]?.name ?? plain(c.method)} ${c.sdr}%` : 'カメラのSDR';
+  const m = c.method ? `${METHODS[plain(c.method)]?.name ?? plain(c.method)} ${isAuto(c) ? '自動' : `${c.sdr}%`}` : 'カメラのSDR';
   return `HDR ${c.hdr}%・${m}`;
 }
 
@@ -1049,7 +1175,7 @@ $('b-cancel').onclick = () => {
   $('progress-text').textContent = '中止しています…（今の画像が終わったら止まります）';
   invoke('export_cancel');
 };
-$('d-reset').onclick = () => change({ ...DEFAULT });
+$('d-reset').onclick = () => change({ ...DEFAULT, manual: {} });
 $('d-undo').onclick = () => travel(true);
 $('d-redo').onclick = () => travel(false);
 $('d-undo').title = isMac ? '取り消す（⌘Z）' : '取り消す（Ctrl+Z）';
@@ -1684,7 +1810,7 @@ function menuEnabled() {
   const shown = open && !!S.files[sel]?.status?.ok;
   return {
     open: !exporting && $('modal').hidden,
-    export: !!S && !exporting && $('modal').hidden,
+    export: !!S && !exporting && !autoBusy && $('modal').hidden,
     undo: open && history.done.length > 0,
     redo: open && history.undone.length > 0,
     copy: shown,

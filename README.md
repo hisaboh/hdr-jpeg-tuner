@@ -53,8 +53,8 @@ Use it to tone down an HDR that is too bright, or to boost one that feels weak. 
 ## Features
 
 - **Tune the SDR, keep the HDR**: after rebuilding the SDR, the gain map is computed again so the HDR looks exactly as before.
-- **Ten effects to choose from**: Mertens (natural), BT.2390 (subtle), Guided (strong), Hable (filmic), Reinhard (soft), ACES (filmic, rich), AgX (natural roll-off to white), Drago (flat, bright), Laplacian (local contrast) and Gain Mask (highlights only), plus the camera's SDR (Original).
-- **Choose how strong**: set the effect's strength from 0 to 125% (0% is the camera's SDR).
+- **Twelve effects to choose from**: Mertens (natural), BT.2390 (subtle), Guided (strong), Hable (filmic), Reinhard (soft), ACES (filmic, rich), AgX (natural roll-off to white), Drago (flat, bright), Laplacian (local contrast), Gain Mask (highlights only), fp Style (tighter shadows, like the original SIGMA fp) and Clear (crisper, keeps the camera's colors), plus the camera's SDR (Original).
+- **Choose how strong**: set the effect's strength from 0 to 125% (0% is the camera's SDR). Choosing an effect sets the strongest value that keeps crushed blacks and blown whites in check. Moving the slider turns this off for that photo and effect only (the wand button next to the % switches it).
 - **Change the HDR strength too**: adjust the HDR brightness from 0 to 125%. Photos whose HDR strength alone changed are exported without re-compressing the pixels.
 - **Compare HDR and SDR while choosing**: overlay with a movable divider, side by side (or one above the other), HDR only or SDR only. Zoom and pan move both sides together, and zooming in shows full resolution.
 - **Suggested order**: the effect thumbnails can be ordered by "closest to the HDR", "closest to the HDR's structure", name, or most used. Hovering a thumbnail previews that effect at once.
@@ -174,7 +174,7 @@ target/release/h2s convert samples/BF_00279.JPG -o out.jpg --method llf --sdr 10
 target/release/h2s render samples/BF_00279.JPG -o small.jpg --size 1600 --method llf --uhdr   # scaled-down copy
 ```
 
-Effect names: `mertens` `bt2390` `guided` `hable` `reinhard` `aces` `agx` `drago` `llf` (Laplacian) `gainmask`. `--hdr` sets the HDR strength (%) and `--sdr` the effect strength (%).
+Effect names: `mertens` `bt2390` `guided` `hable` `reinhard` `aces` `agx` `drago` `llf` (Laplacian) `gainmask` `fp_shadow` (fp Style) `clear`. `--hdr` sets the HDR strength (%) and `--sdr` the effect strength (%).
 
 ## Sample photos
 

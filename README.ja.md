@@ -51,8 +51,8 @@ HDR JPEG Tuner は、このSDRだけをトーンマッピングで作り直し�
 ## 特徴
 
 - **HDRを保ったままSDRを調整**：SDRを作り直したあと、ゲインマップを計算し直して、HDRの見た目を元のまま再現します。
-- **10種類の効果から選べる**：Mertens（自然）、BT.2390（控えめ）、Guided（強め）、Hable（フィルム調）、Reinhard（やわらか）、ACES（映画調・濃い）、AgX（白へ自然に）、Drago（平坦・明るい）、Laplacian（局所コントラスト）、Gain Mask（明部だけ強調）と、カメラのSDR（Original）。
-- **効け具合を調整できる**：効果の適用度を 0〜125% で選べます（0% がカメラのSDR）。
+- **12種類の効果から選べる**：Mertens（自然）、BT.2390（控えめ）、Guided（強め）、Hable（フィルム調）、Reinhard（やわらか）、ACES（映画調・濃い）、AgX（白へ自然に）、Drago（平坦・明るい）、Laplacian（局所コントラスト）、Gain Mask（明部だけ強調）、fp Style（初代 SIGMA fp 風に暗部を締める）、Clear（カメラの色のまま抜けを良く）と、カメラのSDR（Original）。
+- **効け具合を調整できる**：効果の適用度を 0〜125% で選べます（0% がカメラのSDR）。効果を選ぶと、黒つぶれと白飛びを抑えられる範囲でいちばん強い%に自動で合わせます。スライダーを動かすと、その写真のその効果だけ自動調整がオフになります（%の横の杖のボタンで切り替え）。
 - **HDRの強さも変えられる**：HDRの明るさを 0〜125% で調整できます。HDRの強さだけを変えた写真は、画素を圧縮し直さずに書き出します。
 - **HDRとSDRを見比べながら選ぶ**：境目を動かして重ねる、左右（上下）に並べる、HDRだけ、SDRだけの4つの表示で比べられます。拡大・移動は両側でそろって動き、拡大したときはフル解像度で確かめられます。
 - **候補を並べ替えて提案**：効果のサムネイルを「HDRに似ている順」「HDRに構造が似ている順」「名前順」「よく使われる順」に並べられます。サムネイルにカーソルを乗せるだけで、プレビューがその効果に切り替わります。
@@ -172,7 +172,7 @@ target/release/h2s convert samples/BF_00279.JPG -o out.jpg --method llf --sdr 10
 target/release/h2s render samples/BF_00279.JPG -o small.jpg --size 1600 --method llf --uhdr   # 縮小版
 ```
 
-効果の名前：`mertens` `bt2390` `guided` `hable` `reinhard` `aces` `agx` `drago` `llf`（Laplacian） `gainmask`。`--hdr` でHDRの強さ（%）、`--sdr` で適用度（%）を指定します。
+効果の名前：`mertens` `bt2390` `guided` `hable` `reinhard` `aces` `agx` `drago` `llf`（Laplacian） `gainmask` `fp_shadow`（fp Style） `clear`。`--hdr` でHDRの強さ（%）、`--sdr` で適用度（%）を指定します。
 
 ## サンプル写真
 
