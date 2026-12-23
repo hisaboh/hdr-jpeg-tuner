@@ -52,6 +52,9 @@ const methods = [...M.methods];
   i < 0 ? methods.push(orig) : methods.splice(i, 0, orig); }
 let st = { img:0, a:"guided", b:"camera_sdr", mode:"split", zoom:false, k:100 };
 if (!methods.find(m=>m.id===st.a)) st.a = methods[1].id;
+{ const q = new URLSearchParams(location.search);  // ?a=<method>&b=<method>&mode=split|single|grid
+  for (const k of ["a","b"]) if (methods.find(m=>m.id===q.get(k))) st[k] = q.get(k);
+  if (["split","single","grid"].includes(q.get("mode"))) st.mode = q.get("mode"); }
 
 const $ = s => document.querySelector(s);
 const src = (img, id) => id === "original" ? img.original : `${img.name}/${id}.jpg`;

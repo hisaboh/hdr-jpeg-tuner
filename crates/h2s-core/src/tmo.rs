@@ -34,11 +34,16 @@ pub enum Method {
     Llf,
     /// Hable curve + local contrast only in highlights (where the gain is high). Ultra HDR specific.
     GainMask,
+    /// Camera SDR with tighter shadows, like the JPEGs of the original Sigma fp. "fp style".
+    FpShadow,
+    /// Camera SDR with tighter shadows and the highlight contrast the camera moved into the gain
+    /// map. "Crisp": stays closest to the camera's own rendering. Ultra HDR specific.
+    Clear,
 }
 
 impl Method {
     /// The candidates offered for each image (ADR 0006, 0017).
-    pub const DEFAULTS: [Method; 10] = [
+    pub const DEFAULTS: [Method; 12] = [
         Method::Mertens,
         Method::Bt2390,
         Method::Guided,
@@ -49,6 +54,8 @@ impl Method {
         Method::Drago,
         Method::Llf,
         Method::GainMask,
+        Method::FpShadow,
+        Method::Clear,
     ];
     pub fn id(self) -> &'static str {
         match self {
@@ -62,6 +69,8 @@ impl Method {
             Method::Drago => "drago",
             Method::Llf => "llf",
             Method::GainMask => "gainmask",
+            Method::FpShadow => "fp_shadow",
+            Method::Clear => "clear",
         }
     }
 }
@@ -83,12 +92,13 @@ impl FromStr for Method {
 }
 
 pub fn tone_map(method: Method, hdr: &Rgb, peak: f32) -> Rgb {
-    tone_map_masked(method, hdr, peak, None)
+    tone_map_with(method, hdr, peak, None, None)
 }
 
-/// `gain_mask`: where the gain map lifts the image (0..1), used by [`Method::GainMask`]; without
-/// it, the mask comes from the HDR luminance.
-pub fn tone_map_masked(method: Method, hdr: &Rgb, peak: f32, mask: Option<&Plane>) -> Rgb {
+/// `mask`: where the gain map lifts the image (0..1), used by [`Method::GainMask`]; without it, the
+/// mask comes from the HDR luminance. `camera`: the linear camera SDR, the starting point of
+/// [`Method::FpShadow`] and [`Method::Clear`]; without it, the HDR clipped at SDR white stands in.
+pub fn tone_map_with(method: Method, hdr: &Rgb, peak: f32, mask: Option<&Plane>, camera: Option<&Rgb>) -> Rgb {
     match method {
         Method::Mertens => mertens(hdr, peak),
         Method::Bt2390 => bt2390_maxrgb(hdr, peak),
@@ -103,6 +113,17 @@ pub fn tone_map_masked(method: Method, hdr: &Rgb, peak: f32, mask: Option<&Plane
         Method::Agx => agx(hdr, peak),
         Method::Llf => llf(hdr, 0.8, 0.7, 0.6),
         Method::GainMask => gain_mask(hdr, peak, mask, 0.6, 0.03),
+        Method::FpShadow | Method::Clear => {
+            let clipped;
+            let sdr = match camera {
+                Some(sdr) => sdr,
+                None => {
+                    clipped = hdr.map_px(|p| p.map(|v| v.clamp(0.0, 1.0)));
+                    &clipped
+                }
+            };
+            if method == Method::Clear { clear(hdr, sdr, 0.6, 0.03) } else { fp_shadow(sdr) }
+        }
     }
 }
 
@@ -395,6 +416,111 @@ pub fn gain_mask(hdr: &Rgb, peak: f32, mask: Option<&Plane>, clarity: f32, radiu
     reapply_color(hdr, &y, &soft_fit(&y_out), 1.0)
 }
 
+// ---- fp style / Clear: camera SDR + shadow curve + highlight contrast from the gain map
+
+/// Shadow curve on sRGB code values (in, out). The camera lifts the tones just above black; this
+/// puts them back. Identity from 118 up. Estimated from published photo pairs (ADR 0012).
+const SHADOW_KNOTS: [(f32, f32); 7] =
+    [(0.0, 0.0), (27.0, 20.0), (42.0, 34.0), (64.0, 53.0), (87.0, 78.0), (118.0, 118.0), (255.0, 255.0)];
+
+/// Monotone cubic (Fritsch-Butland) through [`SHADOW_KNOTS`], on display-encoded values in 0..1.
+fn shadow_curve() -> impl Fn(f32) -> f32 + Sync {
+    const N: usize = SHADOW_KNOTS.len();
+    let p = SHADOW_KNOTS.map(|(x, y)| (x / 255.0, y / 255.0));
+    let h = |k: usize| p[k + 1].0 - p[k].0;
+    let d = |k: usize| (p[k + 1].1 - p[k].1) / h(k);
+    let slopes: [f32; N] = std::array::from_fn(|k| match k {
+        0 => d(0),
+        _ if k >= N - 2 => d(N - 2), // the last segment is a straight line
+        _ => {
+            let (w1, w2) = (2.0 * h(k) + h(k - 1), h(k) + 2.0 * h(k - 1));
+            (w1 + w2) / (w1 / d(k - 1) + w2 / d(k))
+        }
+    });
+    move |e: f32| {
+        let k = p[1..N - 1].iter().take_while(|q| e >= q.0).count();
+        let h = p[k + 1].0 - p[k].0;
+        let u = ((e - p[k].0) / h).clamp(0.0, 1.0);
+        let v = 1.0 - u;
+        p[k].1 * (1.0 + 2.0 * u) * v * v
+            + slopes[k] * h * u * v * v
+            + p[k + 1].1 * u * u * (3.0 - 2.0 * u)
+            - slopes[k + 1] * h * u * u * v
+    }
+}
+
+fn smoothstep(x: f32, a: f32, b: f32) -> f32 {
+    let u = ((x - a) / (b - a)).clamp(0.0, 1.0);
+    u * u * (3.0 - 2.0 * u)
+}
+
+/// CIE L* (0..100) of linear luminance.
+fn lstar(y: f32) -> f32 {
+    if y > 0.008856 { 116.0 * y.cbrt() - 16.0 } else { 903.3 * y }
+}
+
+/// Strength (1 .. 0.2) of the shadow curve: weaker when the photo already has deep shadows.
+fn shadow_strength(l: &Plane) -> f32 {
+    let deep = l.d.par_iter().filter(|&&v| v < 5.0).count() as f32 / l.d.len() as f32;
+    1.0 - 0.8 * smoothstep(deep, 0.05, 0.27)
+}
+
+/// The camera SDR with its lifted shadows tightened; midtones and highlights are untouched.
+pub fn fp_shadow(sdr: &Rgb) -> Rgb {
+    let y = lum_plane(sdr);
+    let curve = shadow_curve();
+    let y_out = y.map(|v| srgb_to_linear(curve(linear_to_srgb(v))));
+    reapply_color(sdr, &y, &y_out, 1.0)
+}
+
+/// The camera SDR with
+/// - its lifted shadows tightened, less so when the photo already has deep shadows, and
+/// - `detail` x the local variation of the gain put back into the highlights: the contrast the
+///   camera moved out of the SDR. The overall gain is left out, so they do not get brighter as a whole.
+///
+/// Usually the camera compresses highlights only. When the midtones are compressed too (a bright
+/// subject on black, exposed for the highlights), they are restored as well, across strong edges.
+pub fn clear(hdr: &Rgb, sdr: &Rgb, detail: f32, radius_frac: f32) -> Rgb {
+    const OFFSET: f32 = 1.0 / 64.0;
+    let y = lum_plane(sdr);
+    let n = y.d.len();
+    let l = y.map(lstar);
+    let shadow = shadow_strength(&l);
+
+    let g = lum_plane(hdr).zip(&y, |h, y| ((h + OFFSET) / (y + OFFSET)).log2());
+    let mid: Vec<f32> = l.d.iter().zip(&g.d).filter(|(&l, _)| l > 30.0 && l < 50.0).map(|(_, &g)| g).collect();
+    let wide = if mid.len() as f32 > 0.005 * n as f32 { smoothstep(median(&mid), 0.45, 0.9) } else { 0.0 };
+    drop(mid);
+    let r = ((radius_frac * ((y.w * y.w + y.h * y.h) as f32).sqrt()) as usize).max(2);
+    let base = guided_filter(&g, &g, r, 0.05 + 0.45 * wide);
+
+    let curve = shadow_curve();
+    let y_out = Plane {
+        w: y.w,
+        h: y.h,
+        d: (0..n)
+            .into_par_iter()
+            .map(|i| {
+                let e = linear_to_srgb(y.d[i]);
+                let y1 = srgb_to_linear(e + shadow * (curve(e) - e));
+                let (l, g) = (l.d[i], g.d[i]);
+                let mask = smoothstep(l, 45.0, 65.0);
+                let mask = mask + wide * (smoothstep(g, 0.3, 0.9) - mask).max(0.0);
+                let ev = detail * mask * (g - base.d[i]);
+                if ev > 0.0 {
+                    // near-white tones stay off pure white; the rest rolls off into it
+                    let up = y1 * ((ev * (1.0 - smoothstep(l, 90.0, 99.0))).exp2() - 1.0);
+                    let room = (1.0 - y1).max(1e-3);
+                    y1 + room * (1.0 - (-up / room).exp())
+                } else {
+                    y1 * ev.exp2()
+                }
+            })
+            .collect(),
+    };
+    reapply_color(sdr, &y, &y_out, 1.0)
+}
+
 /// Exposure fusion (OpenCV MergeMertens with weights 1/1/1) of virtual exposures 0, -h/2, -h EV.
 pub fn mertens(hdr: &Rgb, peak: f32) -> Rgb {
     let h = peak.max(1.0).log2();
@@ -502,17 +628,55 @@ fn lap_pyr(p: &Plane, levels: usize) -> Vec<Plane> {
 
 const BLEND_EPS: f32 = 1.0 / 64.0;
 
+#[inline]
+fn blend(a: f32, b: f32, t: f32) -> f32 {
+    let la = (a.max(0.0) + BLEND_EPS).log2();
+    let lb = (b.max(0.0) + BLEND_EPS).log2();
+    ((la + t * (lb - la)).exp2() - BLEND_EPS).clamp(0.0, 1.0)
+}
+
 /// Log-domain blend: t = 0 -> camera SDR, t = 1 -> tone mapped result, t > 1 extrapolates.
 pub fn blend_strength(camera: &Rgb, tm: &Rgb, t: f32) -> Rgb {
     let mut out = Rgb::new(camera.w, camera.h);
     for c in 0..3 {
         out.c[c].par_iter_mut().zip(&camera.c[c]).zip(&tm.c[c]).for_each(|((o, &a), &b)| {
-            let la = (a.max(0.0) + BLEND_EPS).log2();
-            let lb = (b.max(0.0) + BLEND_EPS).log2();
-            *o = ((la + t * (lb - la)).exp2() - BLEND_EPS).clamp(0.0, 1.0);
+            *o = blend(a, b, t);
         });
     }
     out
+}
+
+/// Share of pixels an effect at strength t loses: turned black or white though the camera SDR
+/// still shows something there. (black, white)
+fn lost_tones(camera: &Rgb, tm: &Rgb, t: f32) -> (f32, f32) {
+    let (black, white) = (srgb_to_linear(4.0 / 255.0), srgb_to_linear(252.0 / 255.0));
+    let state = |p: [f32; 3]| (p.iter().all(|&v| v < black), p.iter().all(|&v| v >= white));
+    let (b, w) = (0..camera.len())
+        .into_par_iter()
+        .map(|i| {
+            let px = |img: &Rgb| [img.c[0][i], img.c[1][i], img.c[2][i]];
+            let (a, b) = (px(camera), px(tm));
+            let (b0, w0) = state(a);
+            let (b1, w1) = state(std::array::from_fn(|c| blend(a[c], b[c], t)));
+            ((b1 && !b0) as usize, (w1 && !w0) as usize)
+        })
+        .reduce(|| (0, 0), |x, y| (x.0 + y.0, x.1 + y.1));
+    let n = camera.len().max(1) as f32;
+    (b as f32 / n, w as f32 / n)
+}
+
+/// Automatic effect strength in % (ADR 0006): the strongest one up to 100, in steps of 5, that
+/// turns no more than 2 % of the photo black and no more than 2 % white. At least 5 (0 = no effect).
+pub fn auto_strength(camera: &Rgb, tm: &Rgb) -> u32 {
+    const LIMIT: f32 = 0.02;
+    (1..=20u32)
+        .rev()
+        .map(|i| i * 5)
+        .find(|&p| {
+            let (b, w) = lost_tones(camera, tm, p as f32 / 100.0);
+            b <= LIMIT && w <= LIMIT
+        })
+        .unwrap_or(5)
 }
 
 #[cfg(test)]
@@ -532,6 +696,64 @@ mod tests {
         assert!((f(0.1) - 0.1).abs() < 1e-3);
         assert!((f(6.0) - 1.0).abs() < 1e-3);
         assert!(f(3.0) < 1.0);
+    }
+
+    #[test]
+    fn shadow_curve_passes_knots_and_is_monotone() {
+        let f = shadow_curve();
+        for (x, y) in SHADOW_KNOTS {
+            assert!((f(x / 255.0) * 255.0 - y).abs() < 1e-3, "{x} -> {}", f(x / 255.0) * 255.0);
+        }
+        let v: Vec<f32> = (0..=1000).map(|i| f(i as f32 / 1000.0)).collect();
+        assert!(v.windows(2).all(|w| w[1] > w[0]));
+        assert!((f(0.7) - 0.7).abs() < 1e-6, "identity above the shadows");
+    }
+
+    #[test]
+    fn clear_without_gain_only_touches_shadows() {
+        // no gain map effect: bright tones stay, shadows get darker, black stays black
+        let mut a = Rgb::new(64, 64);
+        for c in 0..3 {
+            a.c[c] = (0..64 * 64).map(|i| srgb_to_linear((i % 64) as f32 / 63.0)).collect();
+        }
+        let o = clear(&a, &a, 0.6, 0.03);
+        let f = fp_shadow(&a);
+        // fp style always applies the whole curve; Clear holds back when there are deep shadows
+        assert!(o.c[0].iter().zip(&f.c[0]).all(|(x, y)| *y <= x + 1e-6));
+        assert!(f.c[0][8] < a.c[0][8]);
+        for i in 0..64 {
+            let (x, y) = (linear_to_srgb(a.c[0][i]), linear_to_srgb(o.c[0][i]));
+            if x > 118.0 / 255.0 {
+                assert!((x - y).abs() < 1e-3, "{x} -> {y}");
+            } else {
+                assert!(y <= x + 1e-6, "{x} -> {y}");
+            }
+        }
+        assert!(o.c[0][8] < a.c[0][8]);
+        assert_eq!(o.c[0][0], 0.0);
+    }
+
+    #[test]
+    fn auto_strength_limits_lost_tones() {
+        let gray = |v: Vec<f32>| {
+            let mut i = Rgb::new(v.len(), 1);
+            i.c = [v.clone(), v.clone(), v];
+            i
+        };
+        let camera = gray((0..100).map(|i| if i < 10 { 0.01 } else { 0.4 }).collect());
+        assert_eq!(auto_strength(&camera, &camera), 100, "nothing lost");
+        // 10 % of the pixels go black at 100 %: weakened, but not to nothing
+        let crushed = gray((0..100).map(|i| if i < 10 { 0.0 } else { 0.4 }).collect());
+        let t = auto_strength(&camera, &crushed);
+        assert!((5..100).contains(&t), "{t}");
+        assert!(lost_tones(&camera, &crushed, t as f32 / 100.0).0 <= 0.02);
+        assert!(lost_tones(&camera, &crushed, (t + 5) as f32 / 100.0).0 > 0.02);
+        // the same towards white
+        let blown = gray((0..100).map(|i| if i < 10 { 0.01 } else { 1.0 }).collect());
+        assert!((5..100).contains(&auto_strength(&camera, &blown)));
+        // black already in the camera SDR does not count
+        let dark = gray(vec![0.0; 100]);
+        assert_eq!(auto_strength(&dark, &dark), 100);
     }
 
     #[test]

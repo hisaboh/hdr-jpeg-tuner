@@ -112,7 +112,8 @@ def main():
         for m in methods:
             fn, params, _ = tmo.OPERATORS[m]
             t = time.time()
-            extra = {"gain_mask": mask} if m == "gainmask" else {}
+            extra = ({"gain_mask": mask} if m == "gainmask" else
+                     {"sdr": img.sdr_linear()} if m in ("fp_shadow", "clear", "clear_white") else {})
             out = fn(hdr, peak, **params, **extra)
             timings[m] = round(time.time() - t, 2)
             save_jpeg(os.path.join(d, f"{m}.jpg"), out)

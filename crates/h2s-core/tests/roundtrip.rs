@@ -27,7 +27,7 @@ fn reencode_reconstructs_target_hdr() {
     let Some(data) = sample("BF_00319.JPG") else { return };
     let src = Source::from_bytes(data).unwrap();
     let d = src.decode(Some(1200)).unwrap();
-    for (m, t, k) in [(Method::Mertens, 1.0, 1.0), (Method::Guided, 0.75, 1.25), (Method::Bt2390, 1.0, 0.5)] {
+    for (m, t, k) in [(Method::Mertens, 1.0, 1.0), (Method::Guided, 0.75, 1.25), (Method::Bt2390, 1.0, 0.5), (Method::Clear, 1.0, 1.0), (Method::FpShadow, 1.0, 1.0)] {
         let s = Settings { hdr_strength: k, sdr: Some((m, t)) };
         let (sdr, hdr) = d.render(&s);
         let px = h2s_core::to_srgb_u8(&sdr);

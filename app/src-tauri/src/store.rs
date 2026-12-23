@@ -50,6 +50,8 @@ impl Choice {
     }
 }
 
+pub type Manual = BTreeMap<String, u32>;
+
 pub fn method_id(m: Method) -> String {
     format!("{}@{}", m.id(), METHOD_REVISION)
 }
@@ -69,6 +71,11 @@ pub struct Entry {
     pub mtime: i64,
     #[serde(flatten)]
     pub choice: Choice,
+    /// Methods whose strength is set by hand on this image, with that strength (method id -> %).
+    /// The others are adjusted automatically (ADR 0006). Not part of the choice: it says where the
+    /// strength came from, not what is exported. None: saved before this existed.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub manual: Option<Manual>,
     /// Choice at the last export (None = not exported).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub exported: Option<Choice>,
@@ -141,6 +148,14 @@ impl Store {
         self.images.get(name).map(|e| e.choice.clone()).unwrap_or_default()
     }
 
+    /// See [`Entry::manual`], with plain method names. A choice saved before automatic strength
+    /// existed counts as set by hand, so that it keeps its look.
+    pub fn manual(&self, name: &str) -> Manual {
+        let Some(e) = self.images.get(name) else { return Manual::new() };
+        let ids = e.manual.clone().unwrap_or_else(|| e.choice.method.iter().map(|m| (m.clone(), e.choice.sdr)).collect());
+        ids.into_iter().filter_map(|(id, t)| parse_method(&id).ok().map(|m| (m.id().to_string(), t))).collect()
+    }
+
     pub fn gainmap(&self) -> h2s_core::uhdr::GainmapFormat {
         if self.exact_hdr { h2s_core::uhdr::GainmapFormat::Full } else { h2s_core::uhdr::GainmapFormat::MatchOriginal }
     }
@@ -168,13 +183,16 @@ impl Store {
         self.images.get(name).and_then(|e| e.exported.clone())
     }
 
-    /// Set a choice; entries that are default and never exported are dropped.
-    pub fn set(&mut self, name: &str, size: u64, mtime: i64, choice: Choice) {
-        let e = self.images.entry(name.to_string()).or_insert(Entry { size, mtime, choice: Choice::default(), exported: None, exported_gainmap: None, exported_sdr: false });
+    /// Set a choice; entries that are all default and never exported are dropped.
+    /// `manual`: by method id.
+    pub fn set(&mut self, name: &str, size: u64, mtime: i64, choice: Choice, manual: Manual) {
+        let e = self.images.entry(name.to_string()).or_insert(Entry { size, mtime, choice: Choice::default(), manual: None, exported: None, exported_gainmap: None, exported_sdr: false });
         e.size = size;
         e.mtime = mtime;
         e.choice = choice;
-        if e.choice.is_default() && e.exported.is_none() {
+        let auto_only = manual.is_empty();
+        e.manual = Some(manual);
+        if e.choice.is_default() && e.exported.is_none() && auto_only {
             self.images.remove(name);
         }
     }
@@ -182,7 +200,7 @@ impl Store {
     pub fn mark_exported(&mut self, name: &str, size: u64, mtime: i64, choice: Choice) {
         let gm = choice.reencodes().then(|| self.gainmap_id().to_string());
         let sdr = self.export_sdr;
-        let e = self.images.entry(name.to_string()).or_insert(Entry { size, mtime, choice: choice.clone(), exported: None, exported_gainmap: None, exported_sdr: false });
+        let e = self.images.entry(name.to_string()).or_insert(Entry { size, mtime, choice: choice.clone(), manual: None, exported: None, exported_gainmap: None, exported_sdr: false });
         e.size = size;
         e.mtime = mtime;
         e.exported = Some(choice);
@@ -198,6 +216,32 @@ impl Store {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn manual_strengths_are_kept_beside_the_choice() {
+        let mut st = Store::new(Path::new("/x"));
+        let fp = Choice { hdr: 100, method: Some("fp_shadow@1".into()), sdr: 40 };
+        // automatic: nothing set by hand
+        st.set("a", 1, 1, fp.clone(), Manual::new());
+        assert!(st.manual("a").is_empty());
+        // by hand; the output is the same, so an exported image stays exported
+        st.mark_exported("a", 1, 1, fp.clone());
+        st.set("a", 1, 1, fp.clone(), [("fp_shadow@1".to_string(), 40)].into());
+        assert!(!st.stale("a"));
+        // kept through the file, also when the image goes back to the camera SDR
+        st.set("b", 1, 1, Choice::default(), [("clear@1".to_string(), 60)].into());
+        let st: Store = serde_json::from_slice(&serde_json::to_vec(&st).unwrap()).unwrap();
+        assert_eq!(st.manual("a"), [("fp_shadow".to_string(), 40)].into());
+        assert_eq!(st.manual("b"), [("clear".to_string(), 60)].into());
+        // a file from before: the saved strength counts as set by hand
+        let old: Entry = serde_json::from_str(r#"{"size":1,"mtime":1,"hdr":100,"method":"mertens@1","sdr":100}"#).unwrap();
+        let mut st = Store::new(Path::new("/x"));
+        st.images.insert("c".into(), old);
+        assert_eq!(st.manual("c"), [("mertens".to_string(), 100)].into());
+        // all default again: dropped
+        st.set("c", 1, 1, Choice::default(), Manual::new());
+        assert!(st.images.is_empty());
+    }
 
     #[test]
     fn reads_the_old_name_and_saves_under_the_new_one() {

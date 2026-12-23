@@ -172,6 +172,11 @@ img:not(.hdr) { dynamic-range-limit: standard; }
 .ctl h3 .sort { margin-left: 6px; font: inherit; font-weight: normal; color: var(--muted); background: transparent; border: none; border-radius: 4px; padding: 1px 2px; cursor: pointer; }
 .ctl h3 .sort:hover { color: var(--text); background: var(--panel-2); }
 .slider { display: grid; grid-template-columns: auto 1fr 52px; align-items: center; gap: 12px; padding: 8px 18px 0; }
+#sl-sdr { grid-template-columns: auto 1fr 52px 28px; }
+#b-auto { margin-left: -6px; }
+#b-auto.on { color: var(--accent); background: color-mix(in srgb, var(--accent) 18%, transparent); }
+#b-auto.busy-auto svg { animation: auto-pulse .8s ease-in-out infinite alternate; }
+@keyframes auto-pulse { from { opacity: 1; } to { opacity: .25; } }
 .slider .sl-name { font-size: 12px; font-weight: 600; white-space: nowrap; }
 .slider output { font-variant-numeric: tabular-nums; font-weight: 600; text-align: right; }
 .slider.disabled { opacity: .45; }

@@ -11,7 +11,7 @@ pub const PREVIEW_SIDE: usize = 1600;
 /// Long side used to rank candidates (ADR 0009).
 const RANK_SIDE: usize = 1024;
 const THUMB_SIDE: usize = 400;
-// each preview keeps up to 10 tone-mapped images (~20 MB each)
+// each preview keeps up to 12 tone-mapped images (~20 MB each)
 const CACHE_LEN: usize = 3;
 
 pub struct Preview {

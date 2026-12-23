@@ -148,9 +148,14 @@ impl Decoded {
         self.tone_map(method, &hdr, peak)
     }
 
+    /// Effect strength (%) chosen from the photo, see [`tmo::auto_strength`].
+    pub fn auto_strength(&self, method: Method) -> u32 {
+        tmo::auto_strength(&self.base, &self.tone_mapped(method))
+    }
+
     fn tone_map(&self, method: Method, hdr: &Rgb, peak: f32) -> Rgb {
         let mask = (method == Method::GainMask).then(|| self.gain_mask(hdr));
-        tmo::tone_map_masked(method, hdr, peak, mask.as_ref())
+        tmo::tone_map_with(method, hdr, peak, mask.as_ref(), Some(&self.base))
     }
 
     /// Where the gain map lifts the image: mean log2 gain over channels / max gain, in 0..1.
