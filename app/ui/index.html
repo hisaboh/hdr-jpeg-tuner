@@ -21,6 +21,10 @@
     <div id="grid-head" data-tauri-drag-region>
       <span id="grid-count" data-tauri-drag-region></span>
       <!-- icons: Heroicons (MIT, Tailwind Labs) — see THIRD_PARTY_NOTICES.md -->
+      <span class="pane-btns">
+        <button id="p-grid" class="icon-btn" aria-label="サムネイル一覧を隠す"><svg class="icon" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true"><rect x="3" y="4.5" width="18" height="15" rx="2.5"/><path d="M9.5 4.5v15"/><rect class="part" x="4.5" y="6" width="3.5" height="12" rx="1" fill="currentColor" stroke="none"/></svg></button>
+        <button id="p-detail" class="icon-btn" aria-label="メインパネルの表示"><svg class="icon" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true"><rect x="3" y="4.5" width="18" height="15" rx="2.5"/><path d="M9.5 4.5v15"/><rect class="part" x="11" y="6" width="8.5" height="12" rx="1" fill="currentColor" stroke="none"/></svg></button>
+      </span>
       <button id="b-open" class="icon-btn" title="フォルダを開く…（ドラッグ＆ドロップでも開けます）" aria-label="フォルダを開く"><svg class="icon" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M3.75 9.776c.112-.017.227-.026.344-.026h15.812c.117 0 .232.009.344.026m-16.5 0a2.25 2.25 0 0 0-1.883 2.542l.857 6a2.25 2.25 0 0 0 2.227 1.932H19.05a2.25 2.25 0 0 0 2.227-1.932l.857-6a2.25 2.25 0 0 0-1.883-2.542m-16.5 0V6A2.25 2.25 0 0 1 6 3.75h3.879a1.5 1.5 0 0 1 1.06.44l2.122 2.12a1.5 1.5 0 0 0 1.06.44H18A2.25 2.25 0 0 1 20.25 9v.776"/></svg></button>
     </div>
     <div id="grid"></div>
@@ -39,6 +43,13 @@
   <main id="detail">
     <!-- top edge of the main panel: where the window is dragged from (no title bar) -->
     <div id="drag-strip" data-tauri-drag-region></div>
+    <!-- title row, only while the thumbnail panel (and its row) is hidden: moves the window, brings the
+         thumbnails back, names the photo and reminds of a selection out of sight -->
+    <div id="pane-back" data-tauri-drag-region>
+      <button id="p-back" class="icon-btn" aria-label="サムネイル一覧を表示"><svg class="icon" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true"><rect x="3" y="4.5" width="18" height="15" rx="2.5"/><path d="M9.5 4.5v15"/><rect class="part" x="4.5" y="6" width="3.5" height="12" rx="1" fill="currentColor" stroke="none"/></svg></button>
+      <span id="p-name" data-tauri-drag-region></span>
+      <span id="p-count" data-tauri-drag-region hidden></span>
+    </div>
 
     <section id="compare">
       <figure>
