@@ -42,7 +42,9 @@ if (isMac) document.body.classList.add('mac');  // window buttons over the conte
 const plain = (m) => (m ? m.split('@')[0] : null);
 const same = (a, b) => !!a && !!b && a.hdr === b.hdr && plain(a.method) === plain(b.method) && a.sdr === b.sdr;
 // the same result and the same automatic / by-hand state (`manual`: effect -> % set by hand)
-const sameState = (a, b) => same(a, b) && Object.keys({ ...a.manual, ...b.manual }).every((m) => a.manual[m] === b.manual[m]);
+const sameSettings = (a, b) => same(a, b) && Object.keys({ ...a.manual, ...b.manual }).every((m) => a.manual[m] === b.manual[m]);
+// ... and both in the trash group or both not (`trashed`)
+const sameState = (a, b) => sameSettings(a, b) && !!a.trashed === !!b.trashed;
 const isDefault = (c) => c.hdr === 100 && (!c.method || c.sdr === 0);
 const reencodes = (c) => !!c.method && c.sdr > 0;
 const gmId = () => (S.exact_hdr ? 'full' : 'original');
@@ -76,7 +78,8 @@ async function open(path) {
 
 async function show(view) {
   S = view;
-  S.files.forEach((f) => { f.choice.method = plain(f.choice.method); f.choice.manual = f.manual || {}; f.seq = 0; });
+  S.files.forEach((f) => { f.choice.method = plain(f.choice.method); f.choice.manual = f.manual || {}; f.choice.trashed = !!f.trashed; f.seq = 0; });
+  trashOpen = false;
   autos.clear();
   $('welcome').hidden = true;
   $('app').hidden = false;
@@ -135,7 +138,7 @@ function folderUsage() {
   const n = {};
   for (const f of S.files) {
     const c = f.choice;
-    if (isDefault(c)) continue;
+    if (isDefault(c) || c.trashed) continue;
     const m = reencodes(c) ? plain(c.method) : 'camera';
     n[m] = (n[m] || 0) + 1;
   }
@@ -166,8 +169,10 @@ function localOrder() {
 }
 // one conversion: a camera SDR has no strength
 const norm = (c) => (c.method && c.sdr > 0 ? { hdr: c.hdr, method: plain(c.method), sdr: c.sdr } : { hdr: c.hdr, method: null, sdr: 0 });
-const groupKey = (c) => { const n = norm(c); return `${n.hdr}|${n.method || 'camera'}|${n.sdr}`; };
+const TRASH = 'trash';  // the group of the photos moved to the trash, always last
+const groupKey = (c) => { if (c.trashed) return TRASH; const n = norm(c); return `${n.hdr}|${n.method || 'camera'}|${n.sdr}`; };
 function groupLabel(c) {
+  if (c.trashed) return 'ゴミ箱';
   const n = norm(c);
   const sdr = n.method ? `${METHODS[n.method].name} ${pct(n.sdr)}` : METHODS.camera.name;
   return `HDR ${pct(n.hdr)} ・ ${sdr}` + (isDefault(n) ? '（初期値）' : '');
@@ -176,12 +181,16 @@ function groupLabel(c) {
 /** Put every tile into the section of its conversion. Sections: initial value first, then by method / strength. */
 // groups folded by the user (by group key, kept across launches); a folded group still takes drops
 const collapsed = new Set(JSON.parse(localStorage.getItem('h2s.collapsed') || '[]'));
+// the trash group is folded each time a folder is opened
+let trashOpen = false;
+const isFolded = (k) => (k === TRASH ? !trashOpen : collapsed.has(k));
 const isShown = (i) => !tiles[i].closest('.group')?.classList.contains('collapsed');
 function toggleGroup(sec) {
   const k = sec.dataset.key;
-  if (collapsed.has(k)) collapsed.delete(k); else collapsed.add(k);
-  sec.classList.toggle('collapsed', collapsed.has(k));
-  sec.querySelector('.group-head').setAttribute('aria-expanded', String(!collapsed.has(k)));
+  if (k === TRASH) trashOpen = !trashOpen;
+  else if (collapsed.has(k)) collapsed.delete(k); else collapsed.add(k);
+  sec.classList.toggle('collapsed', isFolded(k));
+  sec.querySelector('.group-head').setAttribute('aria-expanded', String(!isFolded(k)));
   localStorage.setItem('h2s.collapsed', JSON.stringify([...collapsed]));
 }
 
@@ -191,10 +200,10 @@ function regroup() {
   const groups = new Map();
   S.files.forEach((f, i) => {
     const k = groupKey(f.choice);
-    if (!groups.has(k)) groups.set(k, { choice: norm(f.choice), items: [] });
+    if (!groups.has(k)) groups.set(k, { choice: { ...norm(f.choice), trashed: f.choice.trashed }, items: [] });
     groups.get(k).items.push(i);
   });
-  const rank = (c) => [isDefault(c) ? 0 : 1, METHOD_ORDER.indexOf(c.method || 'camera'), -c.sdr, -c.hdr];
+  const rank = (c) => [c.trashed ? 1 : 0, isDefault(c) ? 0 : 1, METHOD_ORDER.indexOf(c.method || 'camera'), -c.sdr, -c.hdr];
   const sorted = [...groups.values()].sort((a, b) => {
     const x = rank(a.choice), y = rank(b.choice);
     for (let j = 0; j < x.length; j++) if (x[j] !== y[j]) return x[j] - y[j];
@@ -207,8 +216,9 @@ function regroup() {
     sec.className = 'group';
     sec.dataset.key = groupKey(grp.choice);
     sec.groupChoice = grp.choice;
-    sec.classList.toggle('collapsed', collapsed.has(sec.dataset.key));
-    sec.innerHTML = `<div class="group-head" role="button" aria-expanded="${!collapsed.has(sec.dataset.key)}" title="クリックで折りたたむ／広げる"><span class="chev" aria-hidden="true"></span><span class="group-name"></span><span class="group-count"></span></div><div class="group-tiles"></div>`;
+    sec.classList.toggle('collapsed', isFolded(sec.dataset.key));
+    sec.classList.toggle('trash', !!grp.choice.trashed);
+    sec.innerHTML = `<div class="group-head" role="button" aria-expanded="${!isFolded(sec.dataset.key)}" title="クリックで折りたたむ／広げる"><span class="chev" aria-hidden="true"></span><span class="group-name"></span><span class="group-count"></span></div><div class="group-tiles"></div>`;
     sec.querySelector('.group-head').addEventListener('click', () => toggleGroup(sec));
     sec.querySelector('.group-name').textContent = groupLabel(grp.choice);
     sec.querySelector('.group-count').textContent = `${grp.items.length}枚`;
@@ -264,8 +274,9 @@ function tilePointerDown(e, i) {
       const c = d.target.groupChoice;
       if (d.items.length === 1) select(i);
       else if (!picked.has(sel)) select(i, 'keep');
+      if (c.trashed) setChoices(d.items, (own) => ({ ...own, trashed: true }));
       // exactly the group's strength: by hand from now on
-      setChoices(d.items, (own) => byHand({ ...own, hdr: c.hdr, method: c.method }, c.sdr));
+      else setChoices(d.items, (own) => byHand({ ...own, hdr: c.hdr, method: c.method, trashed: false }, c.sdr));
     }
   };
 }
@@ -363,9 +374,10 @@ function updateTile(i) {
 }
 
 function updateCounts() {
-  const n = S.files.length;
+  const trashed = S.files.filter((f) => f.choice.trashed).length;
+  const n = S.files.length - trashed;
   const bad = S.files.filter((f) => f.status && !f.status.ok).length;
-  $('grid-count').textContent = `${n}枚` + (bad ? `（対象外 ${bad}枚）` : '') + (S.excluded.length ? `（除外 ${S.excluded.length}枚）` : '')
+  $('grid-count').textContent = `${n}枚` + (bad ? `（対象外 ${bad}枚）` : '') + (S.excluded.length ? `（除外 ${S.excluded.length}枚）` : '') + (trashed ? `（ゴミ箱 ${trashed}枚）` : '')
     + (picked.size > 1 ? ` ・ ${picked.size}枚選択中` : '');
   // with the thumbnails hidden: changes still go to the whole selection
   $('p-name').textContent = S.files[sel]?.name ?? '';
@@ -382,6 +394,7 @@ function updateCounts() {
 
 /** o: export conditions (the saved ones by default, or the export dialog's). */
 function needsExport(f, o = S) {
+  if (f.choice.trashed) return false;
   if (o.only_changed && isDefault(f.choice) && !f.exported) return false;
   const staleGm = !!f.exported && same(f.exported, f.choice) && reencodes(f.choice) && f.exported_gainmap !== (o.exact_hdr ? 'full' : 'original');
   return !same(f.exported, f.choice) || staleGm || (o.export_sdr && !f.exported_sdr);
@@ -834,7 +847,7 @@ document.addEventListener('pointerdown', (e) => {
 // once the shown image is complete, get the next one in display order ready (Rust, in the background)
 function prefetchNext(i) {
   const next = order[order.indexOf(i) + 1];
-  if (next === undefined || !S.files[next].status?.ok) return;
+  if (next === undefined || !S.files[next].status?.ok || (S.files[next].choice.trashed && !trashOpen)) return;
   invoke('prefetch', { index: next, hdr: S.files[next].choice.hdr, sort: ranked(sortMode) ? sortMode : 'none' }).catch(() => {});
 }
 
@@ -881,9 +894,13 @@ async function setChoices(indices, next, { record = true } = {}) {
     if (moved) regroup();
   };
   todo.forEach((i) => { S.files[i].choice = { ...want.get(i) }; });
+  // the shown photo went to the trash: go on with its neighbor
+  const neighbor = want.get(sel)?.trashed && !prev.get(sel).trashed ? keptNeighbor(sel) : -1;
   refresh();
+  if (neighbor >= 0) select(neighbor);
   const batches = new Map();  // same choice -> indices
   for (const i of todo) {
+    if (sameSettings(prev.get(i), want.get(i))) continue;
     const k = JSON.stringify(want.get(i));
     if (!batches.has(k)) batches.set(k, []);
     batches.get(k).push(i);
@@ -898,6 +915,11 @@ async function setChoices(indices, next, { record = true } = {}) {
       error = e;
     }
   }));
+  for (const trashed of [true, false]) {
+    const ix = todo.filter((i) => want.get(i).trashed === trashed && prev.get(i).trashed !== trashed && !failed.includes(i));
+    if (!ix.length) continue;
+    try { await invoke('set_trashed', { indices: ix, trashed }); } catch (e) { failed.push(...ix); error = e; }
+  }
   if (failed.length) {
     failed.forEach((i) => { S.files[i].choice = prev.get(i); });
     refresh();
@@ -911,6 +933,36 @@ async function setChoices(indices, next, { record = true } = {}) {
     prepare();
   }
   return !failed.length;
+}
+
+// ------------------------------------------------------------------ trash group
+// Photos moved to the trash go to a group of their own at the end of the list and are left out of
+// the export. It is only a mark: the photo files are not touched, and the settings are kept.
+
+const selection = () => (!S || sel < 0 ? [] : picked.has(sel) ? [...picked] : [sel]);
+const trashTargets = () => selection().filter((i) => !S.files[i].choice.trashed);
+const restoreTargets = () => selection().filter((i) => S.files[i].choice.trashed);
+
+/** The photo to show after i went to the trash: the next one in the list that stays, else the one before. */
+function keptNeighbor(i) {
+  const pos = order.indexOf(i);
+  const ahead = order.slice(pos + 1), before = order.slice(0, pos).reverse();
+  const stays = (k) => !S.files[k].choice.trashed;
+  return [...ahead, ...before].find((k) => stays(k) && isShown(k)) ?? order.find(stays) ?? -1;
+}
+async function moveToTrash() {
+  const ix = trashTargets();
+  if (ix.length && await setChoices(ix, (c) => ({ ...c, trashed: true }))) toast(`${ix.length}枚をゴミ箱に移動しました（${isMac ? '⌘Z' : 'Ctrl+Z'} で取り消し）`);
+}
+async function restoreFromTrash() {
+  const ix = restoreTargets();
+  if (ix.length && await setChoices(ix, (c) => ({ ...c, trashed: false }))) toast(`${ix.length}枚をゴミ箱から戻しました`);
+}
+/** All photos, without the ones in the trash (or only those, when one of them is shown). */
+function selectAll() {
+  const inTrash = !!S.files[sel].choice.trashed;
+  picked = new Set(order.filter((i) => !!S.files[i].choice.trashed === inTrash));
+  select(sel, 'keep');
 }
 
 // ------------------------------------------------------------------ copy / paste settings
@@ -953,7 +1005,7 @@ function tileContextMenu(e, i) {
   if (drag || !$('modal').hidden) return;
   if (!picked.has(i)) select(i);
   const en = menuEnabled();
-  invoke('tile_menu', { copy: !!en.copy, paste: !!en.paste, pasteCount: pasteTargets().length }).catch(() => {});
+  invoke('tile_menu', { copy: !!en.copy, paste: !!en.paste, pasteCount: pasteTargets().length, trashCount: trashTargets().length, restoreCount: restoreTargets().length }).catch(() => {});
 }
 
 let toastTimer = 0;
@@ -1046,7 +1098,9 @@ function exportDialog() {
     $('ex-path').textContent = o.output;
     $('ex-path').title = o.output;
     const n = S.files.filter((f) => needsExport(f, o)).length;
-    $('ex-count').textContent = n ? `${n}枚を書き出します。` : '書き出す画像はありません（すべて書き出し済みです）。';
+    const trashed = S.files.filter((f) => f.choice.trashed).length;
+    $('ex-count').textContent = (n ? `${n}枚を書き出します。` : '書き出す画像はありません（すべて書き出し済みです）。')
+      + (trashed ? `ゴミ箱の${trashed}枚は書き出しません。` : '');
     go.disabled = n === 0;
   };
   for (const [id, key] of [['ex-only', 'only_changed'], ['ex-sdr', 'export_sdr'], ['ex-exact', 'exact_hdr']]) {
@@ -1733,8 +1787,7 @@ document.addEventListener('keydown', (e) => {
   }
   if (e.target.tagName === 'INPUT' && e.target.type !== 'checkbox') return;
   if (mod && e.key.toLowerCase() === 'a') {
-    picked = new Set(order);
-    select(sel, 'keep');
+    selectAll();
     e.preventDefault();
     return;
   }
@@ -1745,6 +1798,12 @@ document.addEventListener('keydown', (e) => {
     if (zk) { zk(); e.preventDefault(); return; }
   }
   if (e.metaKey || e.ctrlKey || e.altKey) return;
+  // delete: the selected photos go to the trash (while the keys work on the photos, not on the effects)
+  if ((e.key === 'Delete' || e.key === 'Backspace') && keyScope === 'grid') {
+    e.preventDefault();
+    if (!e.repeat) runMenu('trash');
+    return;
+  }
   // effect row in use: ← → choose the neighboring effect (in the row's order)
   if (keyScope === 'methods' && !e.shiftKey && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) {
     e.preventDefault();
@@ -1827,7 +1886,7 @@ listen('tauri://drag-drop', (e) => {
 // Rust sends our items as `menu` events; the page keeps their enabled state current.
 
 // zoom in / out stay on the plain + and − keys (⌘= is awkward on Japanese keyboards)
-const MENU_KEYS = new Set(['z', 'a', 'o', 'e', 'c', 'v', '1', '2', '3', '4', '0']);
+const MENU_KEYS = new Set(['z', 'a', 'o', 'e', 'c', 'v', '1', '2', '3', '4', '0', 'backspace']);
 const MENU_ACTIONS = {
   open: () => pickAndOpen(),
   export: () => exportDialog(),
@@ -1835,7 +1894,9 @@ const MENU_ACTIONS = {
   redo: () => travel(false),
   copy: () => copySettings(),
   paste: () => pasteSettings(),
-  'select-all': () => { picked = new Set(order); select(sel, 'keep'); },
+  trash: () => moveToTrash(),
+  restore: () => restoreFromTrash(),
+  'select-all': () => selectAll(),
   'select-one': () => select(sel),
   reset: () => $('d-reset').click(),
   'panel-grid': () => togglePanel('grid'),
@@ -1862,6 +1923,8 @@ function menuEnabled() {
     redo: open && history.undone.length > 0,
     copy: ok,
     paste: open && !!clip && pasteTargets().length > 0,
+    trash: open && trashTargets().length > 0,
+    restore: open && restoreTargets().length > 0,
     'select-all': open,
     'select-one': open && picked.size > 1,
     reset: open && !$('d-reset').disabled,

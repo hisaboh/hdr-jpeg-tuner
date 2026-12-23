@@ -124,8 +124,11 @@ For macOS (on Windows use Ctrl instead of ⌘).
 | Zoom in / out | + / − |
 | Show the original HDR and camera SDR | hold D |
 | Copy / paste settings | ⌘C / ⌘V (or right-click a thumbnail) |
+| Move to the trash group | Delete (or ⌘Delete, or right-click a thumbnail) |
 | Undo / redo | ⌘Z / ⇧⌘Z |
 | Open folder / export | ⌘O / ⌘E |
+
+Photos you do not want can go to the trash group ("ゴミ箱") at the end of the list. They are left out of the export. The photo files are never deleted or moved, so you can take them back at any time by right-clicking ("ゴミ箱から戻す").
 
 Double-click the preview to switch between fit and 100%. In the overlay view, drag the divider to move it and double-click it to center it.
 
