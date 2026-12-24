@@ -45,10 +45,11 @@ section { padding: clamp(80px, 10vw, 160px) var(--pad); }
 .button:hover { background: var(--t3); }
 .t4 .button { background: var(--t2); color: #fff; }
 .t4 .button:hover { background: var(--t1); }
-.lead { max-width: 34em; margin-top: 24px; }
+.lead { max-width: 36em; margin-top: 24px; }
 /* no one- or two-letter last lines; Japanese breaks between phrases where the browser can */
 .terms, .sum figcaption, .lead, .hero-text p { text-wrap: pretty; }
-:lang(ja) :is(.terms, .sum figcaption) { word-break: auto-phrase; text-wrap: balance; }
+:lang(ja) :is(p, dd, figcaption) { word-break: auto-phrase; }
+:lang(ja) :is(.terms, .sum figcaption) { text-wrap: balance; }
 
 /* what is inside the file: SDR photo + gain map = HDR photo */
 .sum { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) auto minmax(0, 1fr); gap: clamp(10px, 1.6vw, 26px); margin-top: 60px; }
