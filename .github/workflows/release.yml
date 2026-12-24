@@ -39,12 +39,10 @@ jobs:
             os: macos-latest
             rust-targets: aarch64-apple-darwin,x86_64-apple-darwin
             args: --target universal-apple-darwin --bundles app,dmg
-            updater-platforms: darwin-aarch64 darwin-x86_64
           - name: Windows (x64)
             os: windows-latest
             rust-targets: x86_64-pc-windows-msvc
             args: --bundles nsis
-            updater-platforms: windows-x86_64
     name: ${{ matrix.name }}
     runs-on: ${{ matrix.os }}
     env:
@@ -58,21 +56,21 @@ jobs:
           echo "::error::Give a tag, or turn on dry-run."
           exit 1
 
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7
         with:
           ref: ${{ env.DRY_RUN == 'true' && github.sha || env.TAG }}
 
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce  # v7
         with:
           node-version: 22
           cache: npm
           cache-dependency-path: app/package-lock.json
 
-      - uses: dtolnay/rust-toolchain@stable
+      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1  # stable
         with:
           targets: ${{ matrix.rust-targets }}
 
-      - uses: Swatinem/rust-cache@v2
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0  # v2
         with:
           key: ${{ matrix.os }}
 
@@ -111,51 +109,31 @@ jobs:
             echo "$v=${!v}" >> "$GITHUB_ENV"
           done
 
-      # The key signs the packages the app updates itself with (ADR 0021). A release without them
-      # could not be installed by the update, so it is an error there; a trial run goes on.
-      - name: Update signing (when configured)
-        shell: bash
-        env:
-          KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
-        run: |
-          if [ -n "$KEY" ]; then
-            {
-              echo "TAURI_SIGNING_PRIVATE_KEY=$KEY"
-              echo "TAURI_SIGNING_PRIVATE_KEY_PASSWORD="
-              echo "UPDATER_ARGS=--config src-tauri/tauri.release.conf.json"
-            } >> "$GITHUB_ENV"
-          elif [ "$DRY_RUN" = true ]; then
-            echo "::warning::TAURI_SIGNING_PRIVATE_KEY is not set: no update packages are made."
-          else
-            echo "::error::secret TAURI_SIGNING_PRIVATE_KEY is missing"
-            exit 1
-          fi
-
       - name: Build (trial run, no release)
         if: env.DRY_RUN == 'true'
-        uses: tauri-apps/tauri-action@v1
+        uses: tauri-apps/tauri-action@2bdb93444bec41549fade7826d20ae1631b599eb  # v1
         with:
           projectPath: app
           tauriScript: npx tauri
-          args: ${{ matrix.args }} ${{ env.UPDATER_ARGS }}
+          args: ${{ matrix.args }}
           uploadWorkflowArtifacts: true
 
       - name: Build and attach to the draft release
         id: release
         if: env.DRY_RUN != 'true'
-        uses: tauri-apps/tauri-action@v1
+        uses: tauri-apps/tauri-action@2bdb93444bec41549fade7826d20ae1631b599eb  # v1
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
           projectPath: app
           tauriScript: npx tauri
-          args: ${{ matrix.args }} ${{ env.UPDATER_ARGS }}
+          args: ${{ matrix.args }}
           tagName: ${{ env.TAG }}
           releaseName: HDR JPEG Tuner ${{ env.TAG }}
           releaseDraft: true
           prerelease: false
           generateReleaseNotes: true
-          uploadUpdaterSignatures: false  # they are in latest.json
+          uploadUpdaterJson: false  # made by the `update` job below
 
       # Tauri notarizes the .app only; the .dmg itself is notarized here too, so the check made
       # when the downloaded .dmg is opened passes as well. The stapled .dmg then replaces the one
@@ -170,48 +148,57 @@ jobs:
           spctl --assess --type open --context context:primary-signature --verbose=4 "$dmg"
           echo "DMG=$dmg" >> "$GITHUB_ENV"
 
+      # What the installed apps download to update themselves (ADR 0021). tauri-action packs the .app
+      # as well, but with macOS metadata files (._*) when there is any, which the updater cannot
+      # unpack; this one is unpacked and checked here, and replaces it.
+      - name: Pack the .app for the update
+        if: runner.os == 'macOS'
+        shell: bash
+        run: |
+          app=$(find target/universal-apple-darwin/release/bundle/macos -maxdepth 1 -name '*.app' | head -1)
+          pack="$RUNNER_TEMP/update_universal.app.tar.gz"
+          COPYFILE_DISABLE=1 tar --no-xattrs --no-mac-metadata -czf "$pack" -C "$(dirname "$app")" "$(basename "$app")"
+          if tar -tzf "$pack" | grep -E '(^|/)\._'; then echo "::error::macOS metadata files in $pack"; exit 1; fi
+          mkdir "$RUNNER_TEMP/unpacked" && tar -xzf "$pack" -C "$RUNNER_TEMP/unpacked"
+          if [ -n "$APPLE_CERTIFICATE" ]; then
+            codesign --verify --deep --strict "$RUNNER_TEMP/unpacked/$(basename "$app")"
+            xcrun stapler validate "$RUNNER_TEMP/unpacked/$(basename "$app")"
+          fi
+          echo "PACK=$pack" >> "$GITHUB_ENV"
+
+      - name: Keep the packed .app (trial run)
+        if: runner.os == 'macOS' && env.DRY_RUN == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7
+        with:
+          name: darwin-universal-update
+          path: ${{ env.PACK }}
+
       - name: Replace the dmg (trial run)
         if: runner.os == 'macOS' && env.DMG != '' && env.DRY_RUN == 'true'
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7
         with:
           name: darwin-universal-dmg
           path: ${{ env.DMG }}
           overwrite: true
 
-      - name: Replace the dmg in the draft release
-        if: runner.os == 'macOS' && env.DMG != '' && env.DRY_RUN != 'true'
+      - name: Replace the dmg and the packed .app in the draft release
+        if: runner.os == 'macOS' && env.DRY_RUN != 'true'
         shell: bash
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           RELEASE_ID: ${{ steps.release.outputs.releaseId }}
         run: |
           api="repos/$GITHUB_REPOSITORY/releases"
-          read -r asset name < <(gh api "$api/$RELEASE_ID/assets" --jq '.[] | select(.name | endswith("_universal.dmg")) | "\(.id) \(.name)"' | head -1)
-          if [ -z "$asset" ]; then echo "::error::no universal .dmg in release $RELEASE_ID"; exit 1; fi
-          gh api -X DELETE "$api/assets/$asset"
-          curl -fsS -X POST -H "Authorization: Bearer $GH_TOKEN" -H "Content-Type: application/x-apple-diskimage" \
-            --data-binary @"$DMG" "https://uploads.github.com/$api/$RELEASE_ID/assets?name=$name" > /dev/null
-          echo "replaced $name"
-
-      # The installed apps read latest.json (ADR 0021): a platform missing in it would
-      # not be offered this version. Each job checks its own.
-      - name: Check latest.json in the draft release
-        if: env.DRY_RUN != 'true'
-        shell: bash
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          RELEASE_ID: ${{ steps.release.outputs.releaseId }}
-          PLATFORMS: ${{ matrix.updater-platforms }}
-        run: |
-          api="repos/$GITHUB_REPOSITORY/releases"
-          asset=$(gh api "$api/$RELEASE_ID/assets" --jq '.[] | select(.name == "latest.json") | .id')
-          if [ -z "$asset" ]; then echo "::error::no latest.json in release $RELEASE_ID"; exit 1; fi
-          gh api -H 'Accept: application/octet-stream' "$api/assets/$asset" > latest.json
-          cat latest.json
-          for p in $PLATFORMS; do
-            jq -e --arg p "$p" --arg v "${TAG#v}" '.version == $v and (.platforms[$p].signature | length > 0)' latest.json > /dev/null ||
-              { echo "::error::$p is missing in latest.json"; exit 1; }
-          done
+          replace() {  # <end of the asset name> <file>
+            read -r asset name < <(gh api "$api/$RELEASE_ID/assets" --jq ".[] | select(.name | endswith(\"$1\")) | \"\(.id) \(.name)\"" | head -1) || true
+            if [ -z "$asset" ]; then echo "::error::no $1 in release $RELEASE_ID"; exit 1; fi
+            gh api -X DELETE "$api/assets/$asset"
+            curl -fsS -X POST -H "Authorization: Bearer $GH_TOKEN" -H "Content-Type: application/octet-stream" \
+              --data-binary @"$2" "https://uploads.github.com/$api/$RELEASE_ID/assets?name=$name" > /dev/null
+            echo "replaced $name"
+          }
+          if [ -n "$DMG" ]; then replace _universal.dmg "$DMG"; fi
+          replace _universal.app.tar.gz "$PACK"
 
       - name: Check the macOS signature
         if: runner.os == 'macOS' && env.APPLE_CERTIFICATE != ''
@@ -221,3 +208,83 @@ jobs:
           codesign --verify --deep --strict --verbose=2 "$app"
           spctl --assess --type execute --verbose=4 "$app"
           xcrun stapler validate "$app"
+
+  # Sign the packages the installed apps update themselves with, and write latest.json, which tells
+  # them about the version (ADR 0021). A job of its own, so that the key is never on a machine that
+  # builds the app: the build runs the code of every dependency. Only the signing step gets the key.
+  update:
+    name: Update files
+    needs: build
+    runs-on: ubuntu-latest
+    env:
+      DRY_RUN: ${{ inputs.dry-run == true }}
+      TAG: ${{ inputs.tag || github.ref_name }}
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      # the scripts of the branch or tag the workflow runs on, also when an older tag is built
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce  # v7
+        with:
+          node-version: 22
+
+      - name: Install npm packages
+        working-directory: app
+        run: npm ci
+
+      - name: Get the packages (trial run)
+        if: env.DRY_RUN == 'true'
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8
+        with:
+          path: packages
+          pattern: '*-{update,nsis}'
+          merge-multiple: true
+
+      - name: Get the packages from the draft release
+        if: env.DRY_RUN != 'true'
+        run: |
+          api="repos/$GITHUB_REPOSITORY/releases"
+          ids=$(gh api --paginate "$api" --jq '.[] | select(.draft and .tag_name == env.TAG) | .id')
+          if [ "$(wc -w <<< "$ids")" -ne 1 ]; then echo "::error::one draft release for $TAG expected, found: ${ids:-none}"; exit 1; fi
+          mkdir packages
+          gh api "$api/$ids/assets" --jq '.[] | select(.name | endswith("_universal.app.tar.gz") or endswith("_x64-setup.exe")) | "\(.id) \(.name)"' |
+            while read -r id name; do
+              gh api -H 'Accept: application/octet-stream' "$api/assets/$id" > "packages/$name"
+            done
+          echo "RELEASE_ID=$ids" >> "$GITHUB_ENV"
+
+      # a trial run never touches the real key: it signs with one made on the spot
+      - name: Sign and write latest.json (trial run)
+        if: env.DRY_RUN == 'true'
+        run: |
+          (cd app && npx tauri signer generate --ci -p '' -w "$RUNNER_TEMP/trial.key" > /dev/null)
+          TAURI_SIGNING_PRIVATE_KEY=$(cat "$RUNNER_TEMP/trial.key") TAURI_SIGNING_PRIVATE_KEY_PASSWORD='' \
+            node scripts/make-latest-json.mjs --tag "v$(node -p 'require("./app/package.json").version')" --pubkey "$RUNNER_TEMP/trial.key.pub" packages
+
+      - name: Sign and write latest.json
+        if: env.DRY_RUN != 'true'
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ''
+        run: |
+          if [ -z "$TAURI_SIGNING_PRIVATE_KEY" ]; then
+            echo "::error::secret TAURI_SIGNING_PRIVATE_KEY is missing (docs/release.md). Set it, then re-run this job."
+            exit 1
+          fi
+          node scripts/make-latest-json.mjs --tag "$TAG" packages
+
+      - name: Keep latest.json (trial run)
+        if: env.DRY_RUN == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7
+        with:
+          name: latest-json
+          path: latest.json
+
+      - name: Attach latest.json to the draft release
+        if: env.DRY_RUN != 'true'
+        run: |
+          api="repos/$GITHUB_REPOSITORY/releases"
+          gh api "$api/$RELEASE_ID/assets" --jq '.[] | select(.name == "latest.json") | .id' |
+            while read -r id; do gh api -X DELETE "$api/assets/$id"; done
+          curl -fsS -X POST -H "Authorization: Bearer $GH_TOKEN" -H "Content-Type: application/json" \
+            --data-binary @latest.json "https://uploads.github.com/$api/$RELEASE_ID/assets?name=latest.json" > /dev/null
