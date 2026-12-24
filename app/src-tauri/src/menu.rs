@@ -17,6 +17,7 @@ pub fn build<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<Menu<R>> {
         true,
         &[
             &PredefinedMenuItem::about(app, Some(&format!("{name}について")), None)?,
+            &MenuItem::with_id(app, "update", "アップデートを確認…", true, None::<&str>)?,
             &sep()?,
             &PredefinedMenuItem::services(app, Some("サービス"))?,
             &sep()?,

@@ -12,6 +12,8 @@ HDR JPEG Tuner のリリースは、**バージョンのタグを push すると
 | `HDR JPEG Tuner_<版>_universal.dmg` | macOS 版（Apple Silicon と Intel の両方で動く。macOS 11 以降）。Developer ID で署名し、Apple の公証済み |
 | `HDR JPEG Tuner_<版>_x64-setup.exe` | Windows 版のインストーラー（ユーザーごとにインストール。管理者権限は不要）。署名なし |
 
+このほかに、アプリの中からの更新（[ADR 0021](adr/0021-auto-update.md)）に使うファイルも付く。`HDR JPEG Tuner_<版>_universal.app.tar.gz`（macOS の更新用パッケージ。Windows はインストーラーをそのまま使う）と `latest.json`（最新版のバージョンと署名）。**どちらも消したり差し替えたりしない**こと（署名と合わなくなり、更新できなくなる）。
+
 ## 最初に一度だけ行う準備
 
 ### 1. Apple の配布用証明書を用意する
@@ -57,6 +59,16 @@ gh secret set APPLE_TEAM_ID -R hisaboh/hdr-jpeg-tuner
 
 書き出した `.p12` は、登録が終わったら安全な場所に移すか消す。
 
+### 3. アプリの更新に使う鍵を登録する
+
+アプリの中からの更新では、パッケージが本物かを updater の鍵で確かめる（Apple の署名とは別のもの）。公開鍵は `app/src-tauri/tauri.conf.json` の `plugins.updater.pubkey` に入っている。対になる秘密鍵（パスワードなし。`~/.tauri/hdr-jpeg-tuner.key`）を、シークレット `TAURI_SIGNING_PRIVATE_KEY` に登録する。登録していないと、リリースのワークフローは最後の「Update files」でエラーになる（登録してから、そのジョブだけを走らせ直せばよい）。
+
+```sh
+gh secret set TAURI_SIGNING_PRIVATE_KEY -R hisaboh/hdr-jpeg-tuner < ~/.tauri/hdr-jpeg-tuner.key
+```
+
+**秘密鍵の控えを、パスワード管理ソフトなどの安全な場所に必ず保管する。** なくすと、すでに配ったアプリを更新できなくなる（シークレットからは取り出せない）。
+
 ## リリースのたびに行う手順
 
 例として 0.2.0 を出す場合。
@@ -94,12 +106,13 @@ git push origin main v0.2.0
 3. アプリをビルドする（macOS は Apple Silicon と Intel の両方を含むユニバーサル版）
 4. macOS 版を署名し、Apple に公証を依頼して、結果を .app と .dmg の両方に添付する（シークレットがあるとき）
 5. `HDR JPEG Tuner v0.2.0` という **下書き** のリリースを作り、配布物を付ける。リリースノートは前回のタグからのコミットで自動で作る
+6. 両方の OS のビルドが終わったら、更新用のパッケージに署名し、`latest.json` を作って下書きに付ける（「Update files」のジョブ）
 
 ### 4. 下書きを確かめる
 
 GitHub の Releases に下書きができる。公開する前に：
 
-- 配布物が2つ（`.dmg` と `-setup.exe`）付いているか。
+- 配布物（`.dmg` と `-setup.exe`）と、更新用のファイル（`.app.tar.gz` と `latest.json`）が付いているか。
 - macOS 版をダウンロードして開き、警告なしで起動するか。ターミナルでも確かめられる：
 
   ```sh
@@ -122,6 +135,8 @@ GitHub の画面で「Publish release」を押すか：
 gh release edit v0.2.0 --draft=false -R hisaboh/hdr-jpeg-tuner
 ```
 
+公開すると、使っている人のアプリに、次の起動から新しい版の知らせが出る。前の版のアプリを起動し、「更新して再起動」で更新できることを確かめる。公開した最新のリリースに `latest.json` がないと、知らせは出ない。
+
 ## ワークフローを試す（お試し実行）
 
 タグもリリースも作らずに、ワークフローだけを試せる。ワークフローを変えたときや、シークレットを登録したあとの確認に使う。
@@ -132,7 +147,11 @@ gh run watch -R hisaboh/hdr-jpeg-tuner
 gh run download -R hisaboh/hdr-jpeg-tuner      # できたインストーラーを手元に取ってくる
 ```
 
-GitHub の Actions タブの「Release → Run workflow」でも、「dry-run」にチェックを入れて走らせられる。指定したブランチの最新のコミットをビルドし、テスト・ビルド・（シークレットがあれば）署名と公証まで、本番と同じことを行う。違いは、タグとバージョンの一致を確かめないことと、できたインストーラーをリリースではなくワークフローの成果物（Artifacts、90日で消える）に置くことだけ。
+GitHub の Actions タブの「Release → Run workflow」でも、「dry-run」にチェックを入れて走らせられる。指定したブランチの最新のコミットをビルドし、テスト・ビルド・（シークレットがあれば）署名と公証まで、本番と同じことを行う。違いは次の3つ：
+
+- タグとバージョンの一致を確かめない。
+- できたものを、リリースではなくワークフローの成果物（Artifacts、90日で消える）に置く。
+- 更新用のパッケージには、本番の鍵ではなくその場で作った鍵で署名する。`latest.json` の作り方は試せるが、`TAURI_SIGNING_PRIVATE_KEY` の値が正しいかは確かめられない（本番では、アプリに入っている公開鍵と合わなければエラーで止まる）。
 
 ## うまくいかなかったとき
 

@@ -33,6 +33,8 @@ let ranking = null;  // [{method, q}] for the selected image
 let prepToken = 0;
 let exporting = false;
 let cancelling = false;
+let updating = null;    // the running update of the app: { done, total, installing }
+let checking = null;    // the update check asked for from the menu, while its dialog is shown
 let menuSent = '';      // last menu state sent to Rust (updateMenu runs from early on)
 let holdingDefault = false;  // the defaults are shown (button / D key held, or the menu switch)
 
@@ -53,6 +55,7 @@ const pct = (v) => `${v}%`;
 // ------------------------------------------------------------------ folder
 
 async function openDropped(path) {
+  if (updating) return;
   if (exporting) return message('開けません', '<p>書き出し中は別のフォルダを開けません。</p>');
   try {
     await open(path);
@@ -62,6 +65,7 @@ async function openDropped(path) {
 }
 
 async function pickAndOpen() {
+  if (updating) return;
   if (exporting) return message('開けません', '<p>書き出し中は別のフォルダを開けません。</p>');
   const path = await invoke('pick_folder');
   if (!path) return;
@@ -1175,6 +1179,7 @@ function list(items, max = 12) {
 
 /** buttons: [label, action|null, primary?] */
 function message(title, html, buttons = [['OK', null, true]]) {
+  checking = null;  // another dialog took the place of 「確認しています」: its result is not shown
   $('m-title').textContent = title;
   $('m-body').innerHTML = html;
   const box = $('m-buttons');
@@ -1183,7 +1188,11 @@ function message(title, html, buttons = [['OK', null, true]]) {
     const b = document.createElement('button');
     b.textContent = label;
     if (primary) b.className = 'primary';
-    b.onclick = () => { $('modal').hidden = true; if (action) action(); };
+    b.onclick = () => {
+      $('modal').hidden = true;
+      if (action) action();
+      if (updating && $('modal').hidden) showUpdating();  // back to the progress of the update
+    };
     box.appendChild(b);
   }
   $('modal').hidden = false;
@@ -1865,6 +1874,98 @@ listen('close-requested', (e) => {
   message('終了しますか？', `<p>${why}</p>`, [['キャンセル', null], ['終了する', () => invoke('quit'), true]]);
 });
 
+// ------------------------------------------------------------------ update (ADR 0021)
+// A newer version found at start is offered by a button (welcome screen and under the thumbnails),
+// never by a dialog in the middle of the work.
+
+let newer = null;       // Versions from Rust, when there is a newer one
+
+async function checkUpdate(auto) {
+  let mine = null;
+  if (!auto) {
+    message('アップデートを確認しています…', '<p>しばらくお待ちください。</p>', [['キャンセル', () => { checking = null; }]]);
+    mine = checking = {};
+  }
+  const shown = () => mine && checking === mine;  // not cancelled, nor replaced by another dialog
+  let v;
+  try {
+    v = await invoke('update_check', { auto });
+  } catch (e) {
+    console.warn('update check:', e);  // at start: offline etc., try again at the next start
+    if (shown()) updateFailed('アップデートを確認できませんでした', e);
+    return;
+  }
+  newer = v.newer ? v : null;
+  for (const b of document.querySelectorAll('.update-note')) {
+    b.hidden = !newer;
+    b.textContent = newer ? `新しいバージョン ${newer.newer} があります…` : '';
+    b.onclick = updateDialog;
+  }
+  if (!shown()) return;
+  if (newer) updateDialog();
+  else message('最新のバージョンです', `<p>HDR JPEG Tuner ${esc(v.current)} は最新です。</p>`);
+}
+
+function updateFailed(title, e) {
+  message(title, `<p>${esc(String(e))}</p>`, [['ダウンロードページを開く', openReleasePage], ['OK', null, true]]);
+}
+
+function openReleasePage() {
+  invoke('update_page').catch((e) => message('ページを開けませんでした', esc(String(e))));
+}
+
+function updateDialog() {
+  if (updating) return showUpdating();
+  if (exporting) return message('更新できません', '<p>書き出しが終わってから更新してください。</p>');
+  const how = newer.blocked ? `<p>${esc(newer.blocked)}</p>`
+    : `<p>ダウンロードして更新し、アプリを再起動します。${S ? '写真の設定は保存されているので、再起動のあとフォルダを開き直すと続きから作業できます。' : ''}</p>`;
+  message('新しいバージョンがあります', `
+    <p>HDR JPEG Tuner ${esc(newer.newer)} が公開されています（今のバージョンは ${esc(newer.current)}）。</p>
+    ${how}
+    <p><button id="up-page">変更点を見る</button></p>`,
+  newer.blocked ? [['OK', null, true]] : [['あとで', null], ['更新して再起動', startUpdate, true]]);
+  $('up-page').onclick = openReleasePage;
+}
+
+async function startUpdate() {
+  try {
+    await invoke('update_install');  // only starts it; the events below tell how it goes
+  } catch (e) {
+    updateFailed('更新できませんでした', e);
+  }
+}
+
+function showUpdating() {
+  message('更新しています', '<div class="bar"><div id="up-fill"></div></div><p id="up-text"></p>',
+    [['中止', () => invoke('update_cancel')]]);
+  renderUpdating();
+}
+function renderUpdating() {
+  if (!$('up-fill')) return;  // another dialog is over it
+  const { done, total, installing } = updating;
+  const mb = (n) => (n / 1e6).toFixed(1);
+  $('up-fill').style.width = `${total ? (100 * done) / total : 0}%`;
+  $('up-text').textContent = installing ? 'インストールしています… 終わるとアプリが再起動します。'
+    : `ダウンロード中 ${mb(done)}${total ? ` / ${mb(total)}` : ''} MB`;
+  $('m-buttons').lastChild.disabled = installing;
+}
+function updateProgress(p) {
+  const first = !updating;
+  updating = p;
+  if (first) showUpdating();
+  else renderUpdating();
+}
+listen('update-progress', (e) => updateProgress(e.payload));
+listen('update-ended', (e) => {
+  updating = null;
+  if (e.payload) updateFailed('更新できませんでした', e.payload);
+  else if ($('up-fill')) { $('modal').hidden = true; $('m-body').innerHTML = ''; }
+  updateMenu();
+});
+// the page may have been reloaded during an update: show its progress again
+invoke('update_status').then((p) => { if (p && !updating) updateProgress(p); });
+checkUpdate(true);
+
 // after a reload of the page the folder is still open on the Rust side: show it again;
 // otherwise open the folder given at launch, if any
 invoke('current_session').then((v) => {
@@ -1888,6 +1989,7 @@ listen('tauri://drag-drop', (e) => {
 // zoom in / out stay on the plain + and − keys (⌘= is awkward on Japanese keyboards)
 const MENU_KEYS = new Set(['z', 'a', 'o', 'e', 'c', 'v', '1', '2', '3', '4', '0', 'backspace']);
 const MENU_ACTIONS = {
+  update: () => checkUpdate(false),
   open: () => pickAndOpen(),
   export: () => exportDialog(),
   undo: () => travel(true),
@@ -1917,8 +2019,9 @@ function menuEnabled() {
   const main = open && detailShown();
   const shown = ok && main;
   return {
-    open: !exporting && $('modal').hidden,
-    export: !!S && !exporting && !autoBusy && $('modal').hidden,
+    update: !exporting && !updating && $('modal').hidden,
+    open: !exporting && !updating && $('modal').hidden,
+    export: !!S && !exporting && !updating && !autoBusy && $('modal').hidden,
     undo: open && history.done.length > 0,
     redo: open && history.undone.length > 0,
     copy: ok,

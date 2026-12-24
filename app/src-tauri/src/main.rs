@@ -6,6 +6,7 @@
 mod menu;
 mod preview;
 mod store;
+mod update;
 
 use h2s_core::{Method, Source};
 use preview::{Preview, PreviewCache, RankItem};
@@ -75,7 +76,10 @@ impl Session {
 struct AppState {
     session: Mutex<Option<Arc<Session>>>,
     next_id: AtomicU64,
+    /// Some while exporting. Its lock also guards the start of an update (`updating`).
     export_cancel: Mutex<Option<Arc<AtomicBool>>>,
+    /// The app is being updated (update.rs); no export may start, as it would be cut off.
+    updating: AtomicBool,
     allow_close: AtomicBool,
 }
 
@@ -216,6 +220,9 @@ async fn pick_folder(app: AppHandle) -> Option<String> {
 async fn open_folder(app: AppHandle, state: State<'_, AppState>, path: String) -> Result<SessionView, String> {
     if state.exporting() {
         return Err("書き出し中は開けません".into());
+    }
+    if state.updating.load(Ordering::SeqCst) {
+        return Err("アプリの更新中は開けません".into());
     }
     let mut path = PathBuf::from(path);
     // a dropped file opens the folder it is in
@@ -654,6 +661,9 @@ fn export_start(app: AppHandle, state: State<'_, AppState>, opts: ExportOptions)
     if cancel_slot.is_some() {
         return Err("書き出し中です".into());
     }
+    if state.updating.load(Ordering::SeqCst) {
+        return Err("アプリの更新中は書き出せません".into());
+    }
     // the export dialog's choices (ADR 0011): kept for the next time
     let output = PathBuf::from(&opts.output);
     if !output.is_absolute() {
@@ -888,7 +898,9 @@ fn quit(app: AppHandle, state: State<'_, AppState>) {
 fn main() {
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_updater::Builder::new().build())
         .manage(AppState::default())
+        .manage(update::UpdateState::default())
         .register_asynchronous_uri_scheme_protocol("h2s", |ctx, request, responder| {
             let app = ctx.app_handle().clone();
             let path = request.uri().path().to_string();
@@ -917,7 +929,7 @@ fn main() {
                 let _ = app.emit("menu", id.to_string());
             }
         })
-        .invoke_handler(tauri::generate_handler![startup_path, current_session, statuses, pick_folder, open_folder, gain_info, auto_strengths, prefetch, set_choice, set_choices, set_trashed, prepare, export_start, export_cancel, menu_state, tile_menu, quit])
+        .invoke_handler(tauri::generate_handler![startup_path, current_session, statuses, pick_folder, open_folder, gain_info, auto_strengths, prefetch, set_choice, set_choices, set_trashed, prepare, export_start, export_cancel, menu_state, tile_menu, quit, update::update_check, update::update_install, update::update_status, update::update_cancel, update::update_page])
         .build(tauri::generate_context!())
         .expect("error while running tauri application")
         .run(|app, event| {

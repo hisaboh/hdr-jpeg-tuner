@@ -239,12 +239,16 @@ img:not(.hdr) { dynamic-range-limit: standard; }
 
 /* ------------------------------------------------------------------ export (bottom of the thumbnail panel) */
 #grid-foot { border-top: 1px solid var(--line); padding: 10px 12px; }
+/* a newer version is available (ADR 0021) */
+.update-note { color: var(--accent); border-color: color-mix(in srgb, var(--accent) 55%, transparent); }
+#grid-foot .update-note { width: 100%; margin-bottom: 8px; }
+.welcome-box .update-note { margin: 14px 0 0; padding: 6px 16px; font-size: 13px; }
 #export-area { display: flex; flex-direction: column; gap: 5px; }
 #b-export { width: 100%; padding: 9px 12px; display: flex; align-items: center; justify-content: center; gap: 7px; }
 #b-export .icon { width: 18px; height: 18px; }
 #progress-area { display: flex; flex-direction: column; gap: 6px; }
 .bar { height: 6px; background: var(--panel-2); border-radius: 3px; overflow: hidden; }
-#bar-fill { height: 100%; width: 0; background: var(--accent); transition: width .2s; }
+#bar-fill, #up-fill { height: 100%; width: 0; background: var(--accent); transition: width .2s; }
 .progress-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 #progress-text { font-size: 12px; font-variant-numeric: tabular-nums; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #grid-head #b-open { margin-left: auto; }
