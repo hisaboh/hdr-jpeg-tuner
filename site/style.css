@@ -1,4 +1,4 @@
-/* Pattern D, "Two photos in one": built from C, with the photo comparisons of A. The page is a step wedge in the colours of the lily, from black up to white. */
+/* The page is a step wedge in the colours of the lily, from black up to white. */
 :root { --t0: #000; --t1: #3d0713; --t2: #8f1431; --t3: #f3b6bd; --t3b: #fbe1e4; --t4: #fff; --light: #ffe9ea; --dark: #2c0510; --pad: clamp(20px, 6vw, 104px); }
 body { background: var(--t0); color: var(--light); font: 400 20px/1.6 Spectral, "Shippori Mincho", serif; }
 :lang(ja) body { font-family: "Shippori Mincho", serif; font-size: 18px; line-height: 1.95; }

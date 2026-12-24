@@ -134,7 +134,7 @@ Double-click the preview to switch between fit and 100%. In the overlay view, dr
 
 ## Supported files
 
-- **Supported**: JPEGs with a gain map (Ultra HDR, ISO 21496-1). Developed and tested with files from the Sigma BF / fp II.
+- **Supported**: JPEGs with a gain map (Ultra HDR, ISO 21496-1). Developed and tested with files from the Sigma BF / FP2.
 - **Not supported**: HEIC / AVIF, ordinary JPEGs without a gain map, and images whose base is the HDR (`BaseRenditionIsHDR=True`).
 
 ## Download

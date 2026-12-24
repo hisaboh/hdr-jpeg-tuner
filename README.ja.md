@@ -132,7 +132,7 @@ macOS の場合です（Windows では ⌘ の代わりに Ctrl）。
 
 ## 対応するファイル
 
-- **対象**：ゲインマップ付きのJPEG（Ultra HDR、ISO 21496-1）。開発と確認は Sigma BF / fp II のファイルで行っています。
+- **対象**：ゲインマップ付きのJPEG（Ultra HDR、ISO 21496-1）。開発と確認は Sigma BF / FP2 のファイルで行っています。
 - **対象外**：HEIC / AVIF、ゲインマップのない普通のJPEG、HDRがベースの画像（`BaseRenditionIsHDR=True`）。
 
 ## ダウンロード

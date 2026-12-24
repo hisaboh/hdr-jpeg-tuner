@@ -3,20 +3,21 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
 <title data-ja="HDR JPEG Tuner：HDRはそのまま、SDRを整える">HDR JPEG Tuner: keep the HDR, fix the SDR</title>
 <meta name="description" content="A free desktop app for macOS and Windows that rebuilds the SDR picture inside Ultra HDR JPEGs and leaves the HDR look as it is." data-ja-content="Ultra HDR JPEGの中のSDRだけを作り直し、HDRの見た目はそのままに保つ、無料のデスクトップアプリ（macOS / Windows）。">
-<link rel="icon" href="../assets/icon.png">
+<link rel="icon" href="../../assets/icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..125,400..700&family=Zen+Kaku+Gothic+New:wght@400;700&display=swap">
-<link rel="stylesheet" href="../shared/base.css">
+<link rel="stylesheet" href="../../shared/base.css">
 <link rel="stylesheet" href="style.css">
-<script src="../shared/site.js" defer></script>
+<script src="../../shared/site.js" defer></script>
 <script src="page.js" defer></script>
 </head>
 <body>
 <header class="top">
-  <a class="name" href="#top"><img src="../assets/icon.png" alt="" width="36" height="36">HDR JPEG Tuner</a>
+  <a class="name" href="#top"><img src="../../assets/icon.png" alt="" width="36" height="36">HDR JPEG Tuner</a>
   <div class="lang" data-lang-switch role="group" aria-label="Language">
     <button data-set-lang="en" lang="en" aria-pressed="true">English</button>
     <button data-set-lang="ja" lang="ja" aria-pressed="false">日本語</button>
@@ -33,8 +34,8 @@
     </div>
     <figure>
       <div class="cmp" style="aspect-ratio:3/2">
-        <img src="../assets/lake-camera.webp" width="1600" height="1067" alt="Lake under a cloudy sky as the camera's SDR: the hills are almost black" data-ja-alt="湖と雲の空、カメラのSDR。山がほとんど黒くつぶれている">
-        <img class="after" src="../assets/lake-tuned.webp" width="1600" height="1067" alt="The same photo tuned: green hills and textured clouds" data-ja-alt="同じ写真を調整したSDR。山の緑と雲の質感が見える">
+        <img src="../../assets/lake-camera.webp" width="1600" height="1067" alt="Lake under a cloudy sky as the camera's SDR: the hills are almost black" data-ja-alt="湖と雲の空、カメラのSDR。山がほとんど黒くつぶれている">
+        <img class="after" src="../../assets/lake-tuned.webp" width="1600" height="1067" alt="The same photo tuned: green hills and textured clouds" data-ja-alt="同じ写真を調整したSDR。山の緑と雲の質感が見える">
         <input type="range" min="0" max="100" value="50" step="0.1" aria-label="Move the divider between the camera's SDR and the tuned SDR" data-ja-aria-label="カメラのSDRと調整後のSDRの境目を動かす">
         <div class="bar"><span class="knob"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 5v14l-8-7zM14 5v14l8-7z"/></svg></span></div>
       </div>
@@ -56,11 +57,11 @@
     </div>
     <div class="pair">
       <figure>
-        <img src="../assets/hdr/lake-camera.jpg" width="1200" height="800" loading="lazy" alt="Ultra HDR JPEG with the camera's SDR inside" data-ja-alt="カメラのSDRを持つUltra HDR JPEG">
+        <img src="../../assets/hdr/lake-camera.jpg" width="1200" height="800" loading="lazy" alt="Ultra HDR JPEG with the camera's SDR inside" data-ja-alt="カメラのSDRを持つUltra HDR JPEG">
         <figcaption data-ja="カメラのSDRを持つファイル">File with the camera’s SDR</figcaption>
       </figure>
       <figure>
-        <img src="../assets/hdr/lake-tuned.jpg" width="1200" height="800" loading="lazy" alt="Ultra HDR JPEG with the tuned SDR inside" data-ja-alt="調整したSDRを持つUltra HDR JPEG">
+        <img src="../../assets/hdr/lake-tuned.jpg" width="1200" height="800" loading="lazy" alt="Ultra HDR JPEG with the tuned SDR inside" data-ja-alt="調整したSDRを持つUltra HDR JPEG">
         <figcaption data-ja="調整したSDRを持つファイル">File with the tuned SDR</figcaption>
       </figure>
     </div>
@@ -72,8 +73,8 @@
     <p class="lead" data-ja="効果は12種類。強さは0〜125%で変えられます。効果を選ぶと、黒つぶれと白飛びを抑えられる範囲でいちばん強い値に自動で合わせます。">There are twelve effects, each adjustable from 0 to 125%. When you choose one, the app sets the strongest value that keeps crushed blacks and blown whites in check.</p>
     <figure class="wide-l">
       <div class="cmp" style="aspect-ratio:1600/686">
-        <img src="../assets/fx/311-original.webp" loading="lazy" width="1200" height="515" alt="Dark room with bright windows, camera SDR: the sky is white" data-ja-alt="暗い室内と明るい窓、カメラのSDR。空が白く飛んでいる">
-        <img class="after" src="../assets/fx/311-llf.webp" loading="lazy" width="1200" height="515" alt="The tuned photo: clouds are visible outside" data-ja-alt="調整後。窓の外の雲が見える">
+        <img src="../../assets/fx/311-original.webp" loading="lazy" width="1200" height="515" alt="Dark room with bright windows, camera SDR: the sky is white" data-ja-alt="暗い室内と明るい窓、カメラのSDR。空が白く飛んでいる">
+        <img class="after" src="../../assets/fx/311-llf.webp" loading="lazy" width="1200" height="515" alt="The tuned photo: clouds are visible outside" data-ja-alt="調整後。窓の外の雲が見える">
         <input type="range" min="0" max="100" value="58" step="0.1" aria-label="Compare the room photo" data-ja-aria-label="室内の写真を比べる">
         <div class="bar"><span class="knob"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 5v14l-8-7zM14 5v14l8-7z"/></svg></span></div>
       </div>
@@ -81,8 +82,8 @@
     </figure>
     <figure class="wide-r">
       <div class="cmp" style="aspect-ratio:1600/686">
-        <img src="../assets/fx/319-original.webp" loading="lazy" width="1200" height="515" alt="Grilled eel, camera SDR" data-ja-alt="うなぎの蒲焼き、カメラのSDR">
-        <img class="after" src="../assets/fx/319-aces.webp" loading="lazy" width="1200" height="515" alt="Grilled eel, tuned: glossier with deeper color" data-ja-alt="調整後。照りと色が濃くなっている">
+        <img src="../../assets/fx/319-original.webp" loading="lazy" width="1200" height="515" alt="Grilled eel, camera SDR" data-ja-alt="うなぎの蒲焼き、カメラのSDR">
+        <img class="after" src="../../assets/fx/319-aces.webp" loading="lazy" width="1200" height="515" alt="Grilled eel, tuned: glossier with deeper color" data-ja-alt="調整後。照りと色が濃くなっている">
         <input type="range" min="0" max="100" value="42" step="0.1" aria-label="Compare the food photo" data-ja-aria-label="料理の写真を比べる">
         <div class="bar"><span class="knob"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 5v14l-8-7zM14 5v14l8-7z"/></svg></span></div>
       </div>
@@ -92,7 +93,7 @@
 
   <section class="app">
     <h2 data-ja="フォルダごと開いて、まとめて書き出す">Open a folder, export the whole set</h2>
-    <img class="shot" src="../assets/app-main.webp" width="2000" height="1163" loading="lazy" alt="The app: grouped thumbnails on the left, HDR and SDR with a divider on the right, sliders and effects below" data-ja-alt="アプリの画面。左にグループ分けしたサムネイル、右に境目で分けたHDRとSDR、下にスライダーと効果の一覧">
+    <img class="shot" src="../../assets/app-main.webp" width="2000" height="1163" loading="lazy" alt="The app: grouped thumbnails on the left, HDR and SDR with a divider on the right, sliders and effects below" data-ja-alt="アプリの画面。左にグループ分けしたサムネイル、右に境目で分けたHDRとSDR、下にスライダーと効果の一覧">
     <dl>
       <div><dt data-ja="必要な写真だけ変える">Change only what needs it</dt><dd data-ja="何もしなければ、カメラの絵のまま。気になる写真だけ調整します。">Photos start with the camera’s own picture. Tune the ones that bother you and leave the rest.</dd></div>
       <div><dt data-ja="まとめて調整する">Tune many at once</dt><dd data-ja="同じ設定の写真はグループにまとまります。別のグループへドラッグすれば、同じ設定になります。">Photos with the same settings sit in one group. Drag a photo to another group to give it those settings.</dd></div>

@@ -28,7 +28,7 @@
   };
   document.querySelector('fieldset').addEventListener('change', (e) => {
     const k = strength = e.target.value;
-    document.getElementById('lily-2').src = `../assets/hdr/lily-${k}.jpg`;
+    document.getElementById('lily-2').src = `assets/hdr/lily-${k}.jpg`;
     document.getElementById('lily-row').style.setProperty('--s', STOPS[k]);
     update();
   });
