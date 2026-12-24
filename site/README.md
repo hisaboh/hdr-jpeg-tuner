@@ -1,11 +1,10 @@
 # Landing site
 
-Static pages with no build step. Three patterns to choose from; `index.html` shows them side by side.
+Static pages with no build step. Two patterns to choose from; `index.html` shows them side by side.
 
 | Pattern | Idea |
 |---|---|
 | `a/` Viewing booth | Before and after on neutral grey, plus two real Ultra HDR JPEGs that match in HDR and differ in SDR |
-| `b/` Contact sheet | Try the twelve effects on the page |
 | `c/` Brighter than white | Explains HDR headroom, on a page that steps from black to white |
 
 Preview: `python3 -m http.server 8000 --directory site`, then open <http://localhost:8000>.
