@@ -11,14 +11,14 @@
 
 .guide .cols { display: grid; grid-template-columns: 210px minmax(0, 1fr); gap: clamp(32px, 5vw, 96px); padding: clamp(40px, 5vw, 80px) var(--pad); }
 .guide nav ul { position: sticky; top: 28px; }
-.guide nav a { display: block; padding: 5px 0; font-size: 17px; text-decoration: none; }
+.guide nav a { display: block; padding: 5px 0; font-size: 15px; text-decoration: none; }
 .guide nav a:hover { color: var(--t2); text-decoration: underline; text-underline-offset: 5px; }
 .guide main { max-width: 1020px; }
 .guide section { padding: 0 0 clamp(64px, 7vw, 112px); scroll-margin-top: 28px; }
 .guide section p { max-width: 36em; margin-top: 16px; }
 .guide .note { padding: 14px 20px; background: var(--t3b); }
 .guide main a { color: var(--t2); text-underline-offset: 4px; }
-.ui { font-family: "Hiragino Sans", "Yu Gothic UI", "Noto Sans JP", sans-serif; font-size: .86em; font-weight: 600; }
+.ui { font-weight: 600; }
 kbd { font: 600 .8em/1 system-ui, sans-serif; padding: .2em .5em; border: 1px solid currentColor; border-radius: 5px; white-space: nowrap; }
 
 .pic { margin-top: 32px; }
