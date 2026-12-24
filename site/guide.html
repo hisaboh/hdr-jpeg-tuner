@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title data-ja="HDR JPEG Tunerの使い方">How to use HDR JPEG Tuner</title>
+<meta name="description" content="Open a folder of Ultra HDR JPEGs, compare and tune the SDR photos, and export them all." data-ja-content="Ultra HDR JPEGのフォルダを開き、SDR写真を見比べて整え、まとめて書き出すまでの使い方。">
+<link rel="icon" href="assets/icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Spectral:wght@300;400;600&family=Shippori+Mincho:wght@400;600&display=swap">
+<link rel="stylesheet" href="shared/base.css">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="guide.css">
+<script src="shared/site.js" defer></script>
+</head>
+<body class="guide">
+<header class="top">
+  <a class="name" href="index.html" data-keep-lang>HDR JPEG Tuner</a>
+  <div class="lang" data-lang-switch role="group" aria-label="Language">
+    <button data-set-lang="en" lang="en" aria-pressed="true">English</button>
+    <button data-set-lang="ja" lang="ja" aria-pressed="false">日本語</button>
+  </div>
+</header>
+<div class="intro">
+  <h1 data-ja="アプリの使い方">How to use the app</h1>
+  <p data-ja="フォルダを開き、変えたい写真だけ調整して、まとめて書き出します。">Open a folder, tune the photos you want to change, and export them all.</p>
+</div>
+<div class="cols">
+  <nav aria-label="On this page" data-ja-aria-label="このページの内容">
+    <ul>
+        <li><a href="#install" data-ja="インストール">Install</a></li>
+        <li><a href="#open" data-ja="1. フォルダを開く">1. Open a folder</a></li>
+        <li><a href="#compare" data-ja="2. 見比べる">2. Compare</a></li>
+        <li><a href="#tune" data-ja="3. 調整する">3. Tune</a></li>
+        <li><a href="#many" data-ja="まとめて調整する">Tune many photos</a></li>
+        <li><a href="#export" data-ja="4. 書き出す">4. Export</a></li>
+        <li><a href="#effects" data-ja="効果の一覧">Effects</a></li>
+        <li><a href="#keys" data-ja="キー操作">Keyboard</a></li>
+        <li class="en-only"><a href="#labels">Words in the app</a></li>
+        <li><a href="#files" data-ja="ファイルと設定">Files and settings</a></li>
+    </ul>
+  </nav>
+  <main>
+      <section id="install">
+        <h2 data-ja="インストール">Install</h2>
+        <p data-ja="<a href='https://github.com/hisaboh/hdr-jpeg-tuner/releases/latest'>GitHub Releases</a>から最新版をダウンロードします。">Get the latest version from <a href='https://github.com/hisaboh/hdr-jpeg-tuner/releases/latest'>GitHub Releases</a>.</p>
+        <dl>
+          <div><dt>macOS</dt><dd data-ja=".dmgファイルを開き、アプリを「アプリケーション」にドラッグします。macOS 11以降（Apple Silicon、Intel）で動きます。">Open the .dmg file and drag the app to Applications. It needs macOS 11 or later, on Apple Silicon or Intel.</dd></div>
+          <div><dt>Windows</dt><dd data-ja=".exeのインストーラー（x64）を実行します。未署名なので、初回に警告が出ることがあります。「詳細情報」→「実行」で進めます。">Run the .exe installer (x64). It isn’t signed, so Windows may warn you the first time. Choose “More info”, then “Run anyway”.</dd></div>
+        </dl>
+        <p data-ja="起動すると、新しい版があるかを確かめます。あればボタンが出るので、アプリの中で更新できます。">The app looks for a new version when it starts. If there is one, a button appears and you can update inside the app.</p>
+        <p  class="en-only">The app’s interface is in Japanese. This page shows each Japanese label with its meaning, and <a href=#labels>the most common ones are listed below</a>.</p>
+      </section>
+
+      <section id="open">
+        <h2 data-ja="1. フォルダを開く">1. Open a folder</h2>
+        <p data-ja="「フォルダを開く」ボタンか<kbd>⌘O</kbd>で選ぶか、写真のフォルダをウインドウにドラッグします。サブフォルダの写真も読み込みます。">Click <b class="ui" lang="ja">フォルダを開く</b> (Open folder), press <kbd>⌘O</kbd>, or drag a photo folder onto the window. Photos in subfolders are included.</p>
+        <p data-ja="使えないファイルは、理由を表示して除外します。<a href=#files>使えるファイルはこちら</a>です。">Files the app can’t use are left out, with the reason shown. <a href=#files>See which files it opens</a>.</p>
+      </section>
+
+      <section id="compare">
+        <h2 data-ja="2. 見比べる">2. Compare</h2>
+        <p data-ja="左の一覧で写真を選ぶと、右にHDR写真とSDR写真が表示されます。">Choose a photo in the list on the left. Its HDR photo and SDR photo appear on the right.</p>
+        <img class="pic " src="assets/app-side.webp" width="2000" height="1163" loading="lazy" alt="Side-by-side view: the HDR photo above, the SDR photo below, with the toolbar at the bottom" data-ja-alt="並べる表示。上にHDR写真、下にSDR写真、下端にツールバー">
+        <p data-ja="写真の上にカーソルを動かすと、ツールバーが出ます。境目を動かせる「重ねる」、「並べる」、HDRだけ、SDRだけから表示を選べます。拡大や移動は、両方の写真でそろって動きます。">Move the pointer over the photo to show the toolbar, and choose a view: <b class="ui" lang="ja">重ねる</b> (overlay) with a divider you can drag, <b class="ui" lang="ja">並べる</b> (side by side), HDR only or SDR only. Zooming and panning move both photos together.</p>
+        <p data-ja="<kbd>D</kbd>を押している間は、調整前の写真（元のHDR写真とカメラのSDR写真）を表示します。">Hold <kbd>D</kbd> to see the untuned photo: the original HDR and the camera’s SDR photo.</p>
+        <p class="note" data-ja="HDR非対応の画面では、HDR側もSDRで表示され、注意が出ます。その場合も、SDR写真の調整はできます。">If your screen can’t show HDR, the HDR side is shown in SDR too, with a notice. You can still tune the SDR photo.</p>
+      </section>
+
+      <section id="tune">
+        <h2 data-ja="3. 調整する">3. Tune</h2>
+        <p data-ja="どの写真も、カメラのSDR写真と元のHDRのまま始まります。変えたい写真だけ調整します。">Every photo starts with the camera’s SDR photo and the original HDR. Change only the ones you want to.</p>
+        <img class="pic " src="assets/app-tune.webp" width="2236" height="370" loading="lazy" alt="The HDR strength slider, the SDR effect slider and the row of effects" data-ja-alt="HDRの強さのスライダー、SDRの効果のスライダー、効果の一覧">
+        <h3 data-ja="SDR写真を整える">Tune the SDR photo</h3>
+        <p data-ja="「SDRの効果」に並ぶサムネイルから選びます。カーソルを乗せると、選ぶ前に試せます。「HDRに似ている順」などに並べ替えることもできます。">Pick a thumbnail in the <b class="ui" lang="ja">SDRの効果</b> (SDR effect) row. Rest the pointer on one to preview it first. You can also change the order, for example to show the effects closest to the HDR photo first.</p>
+        <p data-ja="効果の強さは、黒つぶれと白飛びを抑えられる範囲でいちばん強い値に、アプリが自動で合わせます。スライダーを動かせば、0〜125%で自分で決められます。自動にするかどうかは、%の横の杖のボタンで切り替えます。">The app sets the strongest value that keeps crushed blacks and blown whites in check. Move the slider to set it yourself, from 0 to 125%. The wand button next to the % turns the automatic setting on or off.</p>
+        <h3 data-ja="HDRの強さを変える">Change the HDR strength</h3>
+        <p data-ja="「HDRの強さ」のスライダーを0〜125%で動かします。100%が元の明るさです。">Move the <b class="ui" lang="ja">HDRの強さ</b> (HDR strength) slider from 0 to 125%. 100% is the original brightness.</p>
+        <p data-ja="選んだ設定は自動で保存されます。<kbd>⌘Z</kbd>で取り消せます。">Your choices are saved as you go. Undo with <kbd>⌘Z</kbd>.</p>
+      </section>
+
+      <section id="many" class="split">
+        <div>
+          <h2 data-ja="まとめて調整する">Tune many photos</h2>
+          <p data-ja="同じ設定の写真は、1つのグループにまとまって並びます。写真を同じ設定にする方法は3つあります。">Photos with the same settings are listed in one group. There are three ways to give photos the same settings.</p>
+          <dl>
+            <div><dt data-ja="選んで変える">Select, then change</dt><dd data-ja="<kbd>⌘</kbd>クリックや<kbd>Shift</kbd>クリックで写真を選び、設定を変えます。変えた項目だけがそろい、ほかの項目は写真ごとのままです。">Select photos with <kbd>⌘</kbd>-click or <kbd>Shift</kbd>-click, then change a setting. Only that setting changes; the rest stay as they are for each photo.</dd></div>
+            <div><dt data-ja="コピーして貼り付ける">Copy and paste</dt><dd data-ja="写真を選んで<kbd>⌘C</kbd>、ほかの写真を選んで<kbd>⌘V</kbd>を押します。すべての設定が写り、別のフォルダの写真にも使えます。">Press <kbd>⌘C</kbd> on a photo, select others and press <kbd>⌘V</kbd>. All settings are copied, even to photos in another folder.</dd></div>
+            <div><dt data-ja="グループへドラッグする">Drag to a group</dt><dd data-ja="サムネイルを別のグループへドラッグすると、そのグループの設定になります。">Drag a thumbnail to another group, and the photo takes on that group’s settings.</dd></div>
+          </dl>
+          <p data-ja="いらない写真は、<kbd>Delete</kbd>で「ゴミ箱」グループに移せます。書き出しから外れるだけで、写真ファイルは削除されません。">Press <kbd>Delete</kbd> to move photos you don’t want to the trash group. They are left out of the export, but the files are not deleted.</p>
+        </div>
+        <img class="pic " src="assets/app-select.webp" width="962" height="1756" loading="lazy" alt="The photo list with three photos selected, grouped by settings" data-ja-alt="写真の一覧。設定ごとのグループに分かれ、3枚が選ばれている">
+      </section>
+
+      <section id="export" class="split">
+        <div>
+          <h2 data-ja="4. 書き出す">4. Export</h2>
+          <p data-ja="「書き出し…」ボタンか<kbd>⌘E</kbd>で、書き出し先と条件を選んで書き出します。元のファイルは変わりません。">Click <b class="ui" lang="ja">書き出し…</b> (Export…) or press <kbd>⌘E</kbd>. Choose the folder and options, then export. Your original files never change.</p>
+          <dl>
+            <div><dt data-ja="書き出し先"><b class="ui" lang="ja">書き出し先</b> (Destination)</dt><dd data-ja="初期値は、写真のフォルダの隣の新しいフォルダです。">A new folder next to your photo folder, unless you choose another.</dd></div>
+            <div><dt data-ja="変更した画像だけ書き出す"><b class="ui" lang="ja">変更した画像だけ書き出す</b> (Export changed photos only)</dt><dd data-ja="オフのときは、変えていない写真もそのままコピーするので、全部そろったフォルダになります。">When off, unchanged photos are copied too, so you get one complete folder.</dd></div>
+            <div><dt data-ja="SDR画像も書き出す"><b class="ui" lang="ja">SDR画像も書き出す</b> (Also export SDR images)</dt><dd data-ja="ゲインマップのない普通のJPEGも、「SDR」フォルダに書き出します。">Also saves ordinary JPEGs without a gain map, in a folder named SDR.</dd></div>
+            <div><dt data-ja="HDRを厳密に再現する"><b class="ui" lang="ja">HDRを厳密に再現する</b> (Reproduce the HDR exactly)</dt><dd data-ja="ゲインマップをフル解像度で保存します。細かい模様の多い写真に向いています。ファイルは1.5〜2倍ほど大きくなります。">Saves the gain map at full resolution. Use it for photos with very fine texture. Files get about 1.5 to 2 times larger.</dd></div>
+          </dl>
+          <p data-ja="2回目からは、まだ書き出していない写真と、設定を変えた写真だけを書き出します。同じ名前のファイルは、確認してから上書きします。">The next time, only new and changed photos are exported. The app asks before it overwrites a file.</p>
+        </div>
+        <img class="pic " src="assets/app-export.webp" width="1038" height="716" loading="lazy" alt="The export dialog with the destination and three options" data-ja-alt="書き出しのダイアログ。書き出し先と3つの項目">
+      </section>
+
+      <section id="effects">
+        <h2 data-ja="効果の一覧">Effects</h2>
+        <p data-ja="OriginalはカメラのSDR写真です。効果は次の12種類です。">Original is the camera’s SDR photo. The twelve effects are:</p>
+        <table>
+          <tr><th scope="row" data-ja="Mertens">Mertens</th><td data-ja="自然">Natural</td></tr>
+          <tr><th scope="row" data-ja="BT.2390">BT.2390</th><td data-ja="控えめ">Subtle</td></tr>
+          <tr><th scope="row" data-ja="Guided">Guided</th><td data-ja="強め">Strong</td></tr>
+          <tr><th scope="row" data-ja="Hable">Hable</th><td data-ja="フィルム調">Filmic</td></tr>
+          <tr><th scope="row" data-ja="Reinhard">Reinhard</th><td data-ja="やわらか">Soft</td></tr>
+          <tr><th scope="row" data-ja="ACES">ACES</th><td data-ja="映画調・濃い">Filmic, rich</td></tr>
+          <tr><th scope="row" data-ja="AgX">AgX</th><td data-ja="白へ自然に">Natural roll-off to white</td></tr>
+          <tr><th scope="row" data-ja="Drago">Drago</th><td data-ja="平坦・明るい">Flat, bright</td></tr>
+          <tr><th scope="row" data-ja="Laplacian">Laplacian</th><td data-ja="局所コントラスト">Local contrast</td></tr>
+          <tr><th scope="row" data-ja="Gain Mask">Gain Mask</th><td data-ja="明部だけ強調">Highlights only</td></tr>
+          <tr><th scope="row" data-ja="fp Style">fp Style</th><td data-ja="初代 SIGMA fp 風に暗部を締める">Tighter shadows, like the original SIGMA fp</td></tr>
+          <tr><th scope="row" data-ja="Clear">Clear</th><td data-ja="カメラの色のまま、抜けを良く">Crisper, keeps the camera’s colors</td></tr>
+        </table>
+      </section>
+
+      <section id="keys">
+        <h2 data-ja="キー操作">Keyboard</h2>
+        <p data-ja="macOSのキーです。Windowsでは、<kbd>⌘</kbd>の代わりにCtrl、<kbd>⌥⌘</kbd>の代わりにCtrl+Altを使います。">These are the macOS keys. On Windows, use Ctrl instead of <kbd>⌘</kbd>, and Ctrl+Alt instead of <kbd>⌥⌘</kbd>.</p>
+        <table>
+          <tr><th scope="row" data-ja="写真を移動">Move between photos</th><td><kbd>←</kbd> <kbd>→</kbd> <kbd>↑</kbd> <kbd>↓</kbd></td></tr>
+          <tr><th scope="row" data-ja="選択に追加">Add to the selection</th><td data-ja="<kbd>⌘</kbd>クリック、<kbd>Shift</kbd>クリック、<kbd>Shift</kbd>＋矢印"><kbd>⌘</kbd>-click, <kbd>Shift</kbd>-click, <kbd>Shift</kbd> + arrow</td></tr>
+          <tr><th scope="row" data-ja="すべて選択 / 1枚に戻す">Select all / back to one photo</th><td><kbd>⌘A</kbd> / <kbd>Esc</kbd></td></tr>
+          <tr><th scope="row" data-ja="効果を切り替える">Switch effects</th><td data-ja="効果の一覧をクリックしてから <kbd>←</kbd> <kbd>→</kbd>">Click the effect row, then <kbd>←</kbd> <kbd>→</kbd></td></tr>
+          <tr><th scope="row" data-ja="重ねる / 並べる / HDRだけ / SDRだけ">Overlay / side by side / HDR only / SDR only</th><td><kbd>⌘1</kbd> / <kbd>⌘2</kbd> / <kbd>⌘3</kbd> / <kbd>⌘4</kbd></td></tr>
+          <tr><th scope="row" data-ja="写真の一覧 / メインパネルの表示を切り替える">Show or hide the photo list / main panel</th><td><kbd>⌥⌘1</kbd> / <kbd>⌥⌘2</kbd></td></tr>
+          <tr><th scope="row" data-ja="全体を表示 / 100%で表示">Fit / 100%</th><td><kbd>0</kbd> / <kbd>1</kbd></td></tr>
+          <tr><th scope="row" data-ja="拡大 / 縮小">Zoom in / out</th><td><kbd>+</kbd> / <kbd>−</kbd></td></tr>
+          <tr><th scope="row" data-ja="調整前と比べる">Compare with the untuned photo</th><td data-ja="<kbd>D</kbd>を押している間">Hold <kbd>D</kbd></td></tr>
+          <tr><th scope="row" data-ja="設定をコピー / ペースト">Copy / paste settings</th><td><kbd>⌘C</kbd> / <kbd>⌘V</kbd></td></tr>
+          <tr><th scope="row" data-ja="ゴミ箱グループに移す">Move to the trash group</th><td><kbd>Delete</kbd></td></tr>
+          <tr><th scope="row" data-ja="取り消す / やり直す">Undo / redo</th><td><kbd>⌘Z</kbd> / <kbd>⇧⌘Z</kbd></td></tr>
+          <tr><th scope="row" data-ja="フォルダを開く / 書き出す">Open folder / export</th><td><kbd>⌘O</kbd> / <kbd>⌘E</kbd></td></tr>
+        </table>
+      </section>
+
+      <section id="labels" class="en-only">
+        <h2>Words in the app</h2>
+        <table>
+          <tr><th scope="row" lang="ja">フォルダを開く</th><td>Open folder</td></tr>
+          <tr><th scope="row" lang="ja">初期値</th><td>Default settings (HDR 100%, the camera’s SDR photo)</td></tr>
+          <tr><th scope="row" lang="ja">重ねる / 並べる</th><td>Overlay / side by side</td></tr>
+          <tr><th scope="row" lang="ja">全体</th><td>Fit to the window</td></tr>
+          <tr><th scope="row" lang="ja">デフォルト</th><td>Hold to see the untuned photo</td></tr>
+          <tr><th scope="row" lang="ja">初期値に戻す</th><td>Reset to the default settings</td></tr>
+          <tr><th scope="row" lang="ja">HDRの強さ</th><td>HDR strength</td></tr>
+          <tr><th scope="row" lang="ja">SDRの効果</th><td>SDR effect</td></tr>
+          <tr><th scope="row" lang="ja">HDRに似ている順</th><td>Order effects by closeness to the HDR photo</td></tr>
+          <tr><th scope="row" lang="ja">ゴミ箱</th><td>Trash group</td></tr>
+          <tr><th scope="row" lang="ja">書き出し… / 書き出す</th><td>Export… / Export</td></tr>
+          <tr><th scope="row" lang="ja">キャンセル</th><td>Cancel</td></tr>
+        </table>
+      </section>
+
+      <section id="files">
+        <h2 data-ja="ファイルと設定">Files and settings</h2>
+        <dl>
+          <div><dt data-ja="使えるファイル">Files it opens</dt><dd data-ja="ゲインマップ付きのJPEG（Ultra HDR、ISO 21496-1）です。Sigma BFとFP2で開発・確認しています。">JPEGs with a gain map (Ultra HDR, ISO 21496-1), developed and tested with the Sigma BF and FP2.</dd></div>
+          <div><dt data-ja="使えないファイル">Files it doesn’t open</dt><dd data-ja="HEIC、AVIF、ゲインマップのない普通のJPEG、HDR写真がベースになっている画像です。">HEIC, AVIF, ordinary JPEGs without a gain map, and images stored with the HDR photo as the base.</dd></div>
+          <div><dt data-ja="設定の保存場所">Where settings are saved</dt><dd data-ja="写真のフォルダのhdr-jpeg-tuner.jsonに保存します。同じフォルダを開くと、選んだ設定が戻ります。">In a file named hdr-jpeg-tuner.json in your photo folder. Open the folder again and your choices come back.</dd></div>
+          <div><dt data-ja="写真の扱い">Privacy</dt><dd data-ja="写真は外部に送りません。GitHubに接続するのは、新しい版の確認とダウンロードのときだけです。">Your photos stay on your computer. The app contacts GitHub only to check for new versions and download them.</dd></div>
+        </dl>
+        <p data-ja="<a href='https://github.com/hisaboh/hdr-jpeg-tuner/tree/main/samples'>サンプル写真</a>でも試せます。ビルドの方法とコマンドライン版は、<a href='https://github.com/hisaboh/hdr-jpeg-tuner/blob/main/README.ja.md#ビルド'>README</a>をご覧ください。">Try it with the <a href='https://github.com/hisaboh/hdr-jpeg-tuner/tree/main/samples'>sample photos</a>. To build the app or use the command line, see the <a href='https://github.com/hisaboh/hdr-jpeg-tuner#building'>README</a>.</p>
+      </section>
+  </main>
+</div>
+<footer><a class="button" href="https://github.com/hisaboh/hdr-jpeg-tuner/releases/latest" data-ja="macOS / Windows版をダウンロード">Download for macOS or Windows</a></footer>
+</body>
+</html>

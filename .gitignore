@@ -23,3 +23,6 @@ spikes/*/src-tauri/gen/
 !samples/*.JPG
 # images used by README.md
 !docs/images/*.jpg
+
+# images of the landing site
+!site/assets/**/*.jpg
