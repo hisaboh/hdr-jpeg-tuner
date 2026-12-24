@@ -17,6 +17,10 @@
     for (const a of attrs) a.el.setAttribute(a.name, a[lang]);
     document.querySelectorAll('[data-lang-switch] [data-set-lang]').forEach((b) =>
       b.setAttribute('aria-pressed', String(b.dataset.setLang === lang)));
+    // links to our own pages keep the language, also where nothing can be stored
+    document.querySelectorAll('a[data-keep-lang]').forEach((l) => {
+      l.search = lang === 'ja' ? '?lang=ja' : '';
+    });
     document.dispatchEvent(new CustomEvent('langchange', { detail: lang }));
   }
 
