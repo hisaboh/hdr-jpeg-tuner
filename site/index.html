@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
-<title data-ja="ランディングサイトの2案">Two landing site patterns</title>
+<title data-ja="ランディングサイトの3案">Three landing site patterns</title>
 <link rel="icon" href="assets/icon.png">
 <link rel="stylesheet" href="shared/base.css">
 <script src="shared/site.js" defer></script>
@@ -12,7 +12,7 @@
 body { font: 17px/1.6 system-ui, "Hiragino Sans", "Yu Gothic UI", sans-serif; padding: 24px clamp(20px, 4vw, 56px) 64px; }
 header { display: flex; justify-content: space-between; align-items: center; gap: 20px; margin-bottom: 32px; }
 h1 { font-size: 26px; line-height: 1.3; }
-ul { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 36px; }
+ul { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 36px; }
 .view { aspect-ratio: 1280 / 1100; overflow: hidden; border: 1px solid #000; position: relative; container-type: inline-size; }
 .view iframe { width: 1280px; height: 1400px; border: 0; transform-origin: 0 0; transform: scale(.34); pointer-events: none; }
 h2 { font-size: 20px; margin: 14px 0 4px; }
@@ -20,7 +20,7 @@ h2 { font-size: 20px; margin: 14px 0 4px; }
 </head>
 <body>
 <header>
-  <h1 data-ja="ランディングサイトの2案">Two landing site patterns</h1>
+  <h1 data-ja="ランディングサイトの3案">Three landing site patterns</h1>
   <div class="lang" data-lang-switch role="group" aria-label="Language">
     <button data-set-lang="en" lang="en" aria-pressed="true">English</button>
     <button data-set-lang="ja" lang="ja" aria-pressed="false">日本語</button>
@@ -31,6 +31,8 @@ h2 { font-size: 20px; margin: 14px 0 4px; }
     <h2><a href="a/index.html">A: Viewing booth</a></h2><p data-ja="写真を評価するときのグレーの上で、調整前後を比べる。「HDRは同じ、SDRだけ違う」を自分の画面で確かめられる。">Before and after on the neutral grey used to judge photos. Visitors can check on their own screen that only the SDR differs.</p></li>
   <li><div class="view"><iframe src="c/index.html" tabindex="-1" aria-hidden="true" title="C"></iframe></div>
     <h2><a href="c/index.html">C: Brighter than white</a></h2><p data-ja="彼岸花の黒から白へ明るくなるページで、HDRの明るさそのものから話を始める。">Starts from the light in HDR itself, on a page that steps from the lily’s black up to white.</p></li>
+  <li><div class="view"><iframe src="d/index.html" tabindex="-1" aria-hidden="true" title="D"></iframe></div>
+    <h2><a href="d/index.html">D: Two photos in one</a></h2><p data-ja="AとCを組み合わせた案。Cの入り口から、1つのJPEGにSDRとHDRがあることを説明し、SDRの調整、HDRの調整へ進む。">A and C combined. Opens like C, explains the SDR and HDR in one JPEG, then tunes the SDR and the HDR in turn.</p></li>
 </ul>
 <script>
 // scale each preview to its column; previews follow the language chosen here
