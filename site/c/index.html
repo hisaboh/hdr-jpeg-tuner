@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title data-ja="HDR JPEG Tuner：白より明るい写真のために">HDR JPEG Tuner: for photos that go brighter than white</title>
+<meta name="description" content="HDR photos hold light that ordinary screens can’t show. HDR JPEG Tuner keeps it, and lets you tune the SDR picture everyone else sees." data-ja-content="HDR写真には、普通の画面では表示できない明るさが入っています。それを残したまま、ほかの画面で見えるSDRを整えるアプリです。">
+<link rel="icon" href="../assets/icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Spectral:wght@300;400;600&family=Shippori+Mincho:wght@400;600&display=swap">
+<link rel="stylesheet" href="../shared/base.css">
+<link rel="stylesheet" href="style.css">
+<script src="../shared/site.js" defer></script>
+<script src="page.js" defer></script>
+</head>
+<body>
+<main id="top">
+  <section class="t0">
+    <header class="top">
+      <a class="name" href="#top">HDR JPEG Tuner</a>
+      <div class="lang" data-lang-switch role="group" aria-label="Language">
+        <button data-set-lang="en" lang="en" aria-pressed="true">English</button>
+        <button data-set-lang="ja" lang="ja" aria-pressed="false">日本語</button>
+      </div>
+    </header>
+    <img class="lily" id="lily" src="../assets/hdr/lily-100.jpg" width="1600" height="686" alt="A red spider lily, lit against black" data-ja-alt="黒を背景に光る彼岸花">
+    <div class="hero-text">
+      <h1 data-ja="この花には、<span class='nb'>白より明るい</span><span class='nb'>ところがある。</span>">Parts of this flower are brighter than white.</h1>
+      <div>
+        <p data-ja="その明るさを表示できるのは、HDR対応の画面だけです。ほかの画面では、同じファイルに入っているSDRの絵が表示されます。HDR JPEG Tunerは、HDRの明るさを残したまま、そのSDRを整えるアプリです。">Only an HDR screen can show that light. Every other screen shows the SDR picture stored in the same file. HDR JPEG Tuner lets you tune that SDR picture and keep the light.</p>
+        <a class="button" href="https://github.com/hisaboh/hdr-jpeg-tuner/releases/latest" data-ja="macOS / Windows版をダウンロード">Download for macOS or Windows</a>
+      </div>
+    </div>
+  </section>
+
+  <section class="t1">
+    <h2 data-ja="白の先に、<span class='nb'>どれだけあるか</span>">How far past white</h2>
+    <p class="lead" data-ja="写真では明るさを「段」で数えます。1段上がると、光は2倍です。下は、付属のサンプル写真がSDRの白を何段超えられるかを示しています。">Photographers count light in stops, and each stop doubles it. This is how many stops past SDR white each of the sample photos can reach.</p>
+    <div class="chart" role="img" aria-label="Headroom above SDR white: red spider lily 2.6 stops, food 1.9, room and window 1.8, lake and sky 1.7, sea 1.5" data-ja-aria-label="SDRの白からの伸びしろ：彼岸花2.6段、料理1.9段、室内と窓1.8段、湖と空1.7段、海1.5段">
+      <div class="axis"><span data-ja="SDRの白">SDR white</span><span data-ja="＋1段">+1 stop</span><span data-ja="＋2段">+2 stops</span><span data-ja="＋3段">+3 stops</span></div>
+      <div class="row" id="lily-row" style="--s:2.6"><img src="../assets/thumb/299-original.webp" alt=""><i></i><b id="lily-stops">2.6</b></div>
+      <div class="row" style="--s:1.9"><img src="../assets/thumb/319-original.webp" alt=""><i></i><b>1.9</b></div>
+      <div class="row" style="--s:1.8"><img src="../assets/thumb/311-original.webp" alt=""><i></i><b>1.8</b></div>
+      <div class="row" style="--s:1.7"><img src="../assets/thumb/279-original.webp" alt=""><i></i><b>1.7</b></div>
+      <div class="row" style="--s:1.5"><img src="../assets/thumb/305-original.webp" alt=""><i></i><b>1.5</b></div>
+    </div>
+    <div class="strength">
+      <div>
+        <h3 data-ja="HDRの強さも変えられます">You can change that, too</h3>
+        <p data-ja="まぶしすぎるHDRは控えめに、物足りないHDRは強く。彼岸花で試すと、上のグラフと写真が変わります。">Tone down an HDR that glares, or push one that feels weak. Try it on the lily: the chart and the photo both change.</p>
+      </div>
+      <fieldset>
+        <legend data-ja="彼岸花のHDRの強さ">HDR strength of the lily</legend>
+        <label><input type="radio" name="k" value="50"><span>50%</span></label>
+        <label><input type="radio" name="k" value="100" checked><span>100%</span></label>
+        <label><input type="radio" name="k" value="125"><span>125%</span></label>
+      </fieldset>
+      <img id="lily-2" src="../assets/hdr/lily-100.jpg" width="1600" height="686" loading="lazy" alt="Red spider lily at the chosen HDR strength" data-ja-alt="選んだHDRの強さの彼岸花">
+      <p class="screen" id="screen-note" role="status"></p>
+    </div>
+  </section>
+
+  <section class="t2">
+    <h2 data-ja="ほかの画面で<span class='nb'>見える絵を整える</span>">Tune what everyone else sees</h2>
+    <p class="lead" data-ja="明暗差の大きい場面では、カメラのSDRは暗い所がつぶれたり、空が白く飛んだりしがちです。境目を動かして、調整後と比べてください。">In high-contrast scenes the camera’s SDR often loses the shadows or blows out the sky. Move the divider to compare it with a tuned version.</p>
+    <figure>
+      <div class="cmp" style="aspect-ratio:3/2">
+        <img src="../assets/lake-camera.webp" width="1600" height="1067" loading="lazy" alt="Lake and sky, camera SDR" data-ja-alt="湖と空、カメラのSDR">
+        <img class="after" src="../assets/lake-tuned.webp" width="1600" height="1067" loading="lazy" alt="Lake and sky, tuned SDR" data-ja-alt="湖と空、調整後のSDR">
+        <input type="range" min="0" max="100" value="50" step="0.1" aria-label="Move the divider between the camera's SDR and the tuned SDR" data-ja-aria-label="カメラのSDRと調整後のSDRの境目を動かす">
+        <div class="bar"><span class="knob"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 5v14l-8-7zM14 5v14l8-7z"/></svg></span></div>
+      </div>
+      <figcaption><span data-ja="カメラのSDR">Camera’s SDR</span><span data-ja="調整後（Laplacian）">Tuned (Laplacian)</span></figcaption>
+    </figure>
+    <p class="after-note" data-ja="SDRを変えると、アプリはHDRとの差を計算し直します。そのため、HDR対応の画面では元の明るさがそのまま戻ります。">When the SDR changes, the app works out the difference to the HDR again. On an HDR screen, the original light comes back.</p>
+  </section>
+
+  <section class="t3">
+    <h2 data-ja="撮って出しの<span class='nb'>手軽さのまま</span>">Nearly as easy as straight out of camera</h2>
+    <div class="prose">
+      <p data-ja="細かく作り込む現像ソフトではありません。フォルダを開くと、すべての写真はカメラの絵のまま並びます。気になる写真にだけ、12種類の効果から1つ選びます。強さは自動で決まり、あとから0〜125%で変えられます。">This isn’t a raw developer full of controls. Open a folder and every photo starts as the camera made it. Where one needs help, choose one of twelve effects. The app sets the strength, and you can change it from 0 to 125%.</p>
+      <p data-ja="似た写真は、まとめて同じ設定にできます。書き出し先は別のフォルダなので、元のファイルは変わりません。">Give similar photos the same settings in one go. Exports go to a separate folder, so your originals never change.</p>
+    </div>
+    <img class="shot" src="../assets/app-main.webp" width="1600" height="1000" loading="lazy" alt="The app: grouped thumbnails on the left, HDR and SDR with a divider on the right" data-ja-alt="アプリの画面。左にグループ分けしたサムネイル、右に境目で分けたHDRとSDR">
+  </section>
+
+  <section class="t4">
+    <h2 data-ja="無料で使えます">Free to use</h2>
+    <a class="button" href="https://github.com/hisaboh/hdr-jpeg-tuner/releases/latest" data-ja="macOS / Windows版をダウンロード">Download for macOS or Windows</a>
+    <dl>
+      <div><dt data-ja="使える写真">Photos</dt><dd data-ja="ゲインマップ付きのJPEG（Ultra HDR、ISO 21496-1）。Sigma BFとfp IIで開発・確認しています。HEIC、AVIF、普通のJPEGは対象外です。">JPEGs with a gain map (Ultra HDR, ISO 21496-1), developed and tested with the Sigma BF and fp II. Not HEIC, AVIF or ordinary JPEGs.</dd></div>
+      <div><dt data-ja="パソコン">Computer</dt><dd data-ja="macOS 11以降（Apple Silicon、Intel）、またはWindows（x64）。Windowsのインストーラーは未署名なので、警告が出たら「詳細情報」→「実行」を選んでください。">macOS 11 or later (Apple Silicon and Intel), or Windows (x64). The Windows installer isn’t signed: if a warning appears, choose “More info”, then “Run anyway”.</dd></div>
+      <div><dt data-ja="画面">Screen</dt><dd data-ja="HDRを見るには、HDR対応の画面が必要です。">You need an HDR screen to see the HDR.</dd></div>
+      <div><dt data-ja="言語">Language</dt><dd data-ja="アプリの画面は日本語です。">The app is in Japanese for now. The <a href="https://github.com/hisaboh/hdr-jpeg-tuner#how-to-use">English guide</a> explains each label.</dd></div>
+    </dl>
+    <footer><span data-ja="MITライセンスのオープンソースです。">Open source under the MIT License.</span> <a href="https://github.com/hisaboh/hdr-jpeg-tuner" data-ja="GitHubで見る">View on GitHub</a></footer>
+  </section>
+</main>
+</body>
+</html>

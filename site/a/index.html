@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title data-ja="HDR JPEG Tuner：HDRはそのまま、SDRを整える">HDR JPEG Tuner: keep the HDR, fix the SDR</title>
+<meta name="description" content="A free desktop app for macOS and Windows that rebuilds the SDR picture inside Ultra HDR JPEGs and leaves the HDR look as it is." data-ja-content="Ultra HDR JPEGの中のSDRだけを作り直し、HDRの見た目はそのままに保つ、無料のデスクトップアプリ（macOS / Windows）。">
+<link rel="icon" href="../assets/icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..125,400..700&family=Zen+Kaku+Gothic+New:wght@400;700&display=swap">
+<link rel="stylesheet" href="../shared/base.css">
+<link rel="stylesheet" href="style.css">
+<script src="../shared/site.js" defer></script>
+<script src="page.js" defer></script>
+</head>
+<body>
+<header class="top">
+  <a class="name" href="#top"><img src="../assets/icon.png" alt="" width="36" height="36">HDR JPEG Tuner</a>
+  <div class="lang" data-lang-switch role="group" aria-label="Language">
+    <button data-set-lang="en" lang="en" aria-pressed="true">English</button>
+    <button data-set-lang="ja" lang="ja" aria-pressed="false">日本語</button>
+  </div>
+</header>
+
+<main id="top">
+  <section class="hero">
+    <h1 data-ja="HDRはそのまま。<br>SDRを整える。">Keep the HDR.<br>Fix the SDR.</h1>
+    <div class="intro">
+      <p data-ja="HDR写真のJPEGには、HDRを表示できない画面のためのSDRの絵も入っています。HDR JPEG Tunerは、そのSDRだけを作り直すアプリです。">Every HDR photo saved as a JPEG also carries an SDR picture, for screens that can’t show HDR. HDR JPEG Tuner rebuilds that picture and leaves the HDR alone.</p>
+      <a class="button" href="https://github.com/hisaboh/hdr-jpeg-tuner/releases/latest" data-ja="無料でダウンロード">Download for free</a>
+      <p class="small" data-ja="macOS 11以降、Windows（x64）">macOS 11 or later, and Windows (x64)</p>
+    </div>
+    <figure>
+      <div class="cmp" style="aspect-ratio:3/2">
+        <img src="../assets/lake-camera.webp" width="1600" height="1067" alt="Lake under a cloudy sky as the camera's SDR: the hills are almost black" data-ja-alt="湖と雲の空、カメラのSDR。山がほとんど黒くつぶれている">
+        <img class="after" src="../assets/lake-tuned.webp" width="1600" height="1067" alt="The same photo tuned: green hills and textured clouds" data-ja-alt="同じ写真を調整したSDR。山の緑と雲の質感が見える">
+        <input type="range" min="0" max="100" value="50" step="0.1" aria-label="Move the divider between the camera's SDR and the tuned SDR" data-ja-aria-label="カメラのSDRと調整後のSDRの境目を動かす">
+        <div class="bar"><span class="knob"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 5v14l-8-7zM14 5v14l8-7z"/></svg></span></div>
+      </div>
+      <figcaption><span data-ja="左：カメラのSDR">Left: the camera’s SDR</span><span data-ja="右：調整後のSDR（Laplacian 100%）">Right: tuned SDR (Laplacian, 100%)</span></figcaption>
+    </figure>
+  </section>
+
+  <section class="proof" data-range="hdr">
+    <div class="head">
+      <h2 data-ja="お使いの画面で確かめる">Check it on your own screen</h2>
+      <div>
+        <p data-ja="下の2枚は、本物のUltra HDR JPEGです。1枚はカメラのSDR、もう1枚は調整したSDRを持っています。HDRで見ると、2枚は同じ絵になります。SDRで見たときだけ、違いが出ます。">These are two real Ultra HDR JPEGs. One holds the camera’s SDR and the other the tuned SDR. In HDR they show the same picture. Only in SDR do they differ.</p>
+        <p class="screen" id="screen-note" role="status"></p>
+        <div class="switch" id="range-switch" role="group" hidden aria-label="How to show the two photos" data-ja-aria-label="2枚の表示方法">
+          <button data-show="hdr" aria-pressed="true" data-ja="HDRで表示">Show in HDR</button>
+          <button data-show="sdr" aria-pressed="false" data-ja="SDRで表示">Show in SDR</button>
+        </div>
+      </div>
+    </div>
+    <div class="pair">
+      <figure>
+        <img src="../assets/hdr/lake-camera.jpg" width="1200" height="800" loading="lazy" alt="Ultra HDR JPEG with the camera's SDR inside" data-ja-alt="カメラのSDRを持つUltra HDR JPEG">
+        <figcaption data-ja="カメラのSDRを持つファイル">File with the camera’s SDR</figcaption>
+      </figure>
+      <figure>
+        <img src="../assets/hdr/lake-tuned.jpg" width="1200" height="800" loading="lazy" alt="Ultra HDR JPEG with the tuned SDR inside" data-ja-alt="調整したSDRを持つUltra HDR JPEG">
+        <figcaption data-ja="調整したSDRを持つファイル">File with the tuned SDR</figcaption>
+      </figure>
+    </div>
+    <p class="how" data-ja="SDRとHDRの差は、ゲインマップという小さな画像に記録されています。SDRを変えると、アプリがゲインマップを計算し直すので、合わせた結果は元のHDRに戻ります。">The difference between SDR and HDR is stored in a small image called a gain map. When you change the SDR, the app computes a new gain map, so the two still add up to the original HDR.</p>
+  </section>
+
+  <section class="more">
+    <h2 data-ja="効果は写真ごとに選ぶ">Pick the effect photo by photo</h2>
+    <p class="lead" data-ja="効果は12種類。強さは0〜125%で変えられます。効果を選ぶと、黒つぶれと白飛びを抑えられる範囲でいちばん強い値に自動で合わせます。">There are twelve effects, each adjustable from 0 to 125%. When you choose one, the app sets the strongest value that keeps crushed blacks and blown whites in check.</p>
+    <figure class="wide-l">
+      <div class="cmp" style="aspect-ratio:1600/686">
+        <img src="../assets/fx/311-original.webp" loading="lazy" width="1200" height="515" alt="Dark room with bright windows, camera SDR: the sky is white" data-ja-alt="暗い室内と明るい窓、カメラのSDR。空が白く飛んでいる">
+        <img class="after" src="../assets/fx/311-llf.webp" loading="lazy" width="1200" height="515" alt="The tuned photo: clouds are visible outside" data-ja-alt="調整後。窓の外の雲が見える">
+        <input type="range" min="0" max="100" value="58" step="0.1" aria-label="Compare the room photo" data-ja-aria-label="室内の写真を比べる">
+        <div class="bar"><span class="knob"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 5v14l-8-7zM14 5v14l8-7z"/></svg></span></div>
+      </div>
+      <figcaption data-ja="Laplacian（局所コントラスト）：室内の暗さを残したまま、窓の外の雲が戻ります。">Laplacian (local contrast) brings back the clouds outside and keeps the room dark.</figcaption>
+    </figure>
+    <figure class="wide-r">
+      <div class="cmp" style="aspect-ratio:1600/686">
+        <img src="../assets/fx/319-original.webp" loading="lazy" width="1200" height="515" alt="Grilled eel, camera SDR" data-ja-alt="うなぎの蒲焼き、カメラのSDR">
+        <img class="after" src="../assets/fx/319-aces.webp" loading="lazy" width="1200" height="515" alt="Grilled eel, tuned: glossier with deeper color" data-ja-alt="調整後。照りと色が濃くなっている">
+        <input type="range" min="0" max="100" value="42" step="0.1" aria-label="Compare the food photo" data-ja-aria-label="料理の写真を比べる">
+        <div class="bar"><span class="knob"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 5v14l-8-7zM14 5v14l8-7z"/></svg></span></div>
+      </div>
+      <figcaption data-ja="ACES（映画調・濃い）：照りと色の濃さを強めます。">ACES (filmic, rich) gives stronger gloss and deeper color.</figcaption>
+    </figure>
+  </section>
+
+  <section class="app">
+    <h2 data-ja="フォルダごと開いて、まとめて書き出す">Open a folder, export the whole set</h2>
+    <img class="shot" src="../assets/app-main.webp" width="1600" height="1000" loading="lazy" alt="The app: grouped thumbnails on the left, HDR and SDR with a divider on the right, sliders and effects below" data-ja-alt="アプリの画面。左にグループ分けしたサムネイル、右に境目で分けたHDRとSDR、下にスライダーと効果の一覧">
+    <dl>
+      <div><dt data-ja="必要な写真だけ変える">Change only what needs it</dt><dd data-ja="何もしなければ、カメラの絵のまま。気になる写真だけ調整します。">Photos start with the camera’s own picture. Tune the ones that bother you and leave the rest.</dd></div>
+      <div><dt data-ja="まとめて調整する">Tune many at once</dt><dd data-ja="同じ設定の写真はグループにまとまります。別のグループへドラッグすれば、同じ設定になります。">Photos with the same settings sit in one group. Drag a photo to another group to give it those settings.</dd></div>
+      <div><dt data-ja="元のファイルは変えない">Originals stay untouched</dt><dd data-ja="別のフォルダに、同じファイル名で書き出します。ExifとJPEGの画質設定も引き継ぎます。">Exports go to a separate folder under the same file names, with the Exif data and JPEG quality settings carried over.</dd></div>
+      <div><dt data-ja="続きから始められる">Stop whenever you like</dt><dd data-ja="選んだ設定は自動で保存され、次に開いたときに戻ります。">Your choices are saved as you go and come back the next time you open the folder.</dd></div>
+    </dl>
+  </section>
+
+  <section class="get">
+    <h2 data-ja="手元のHDR写真で<span class='nb'>試してください</span>">Try it on your own HDR photos</h2>
+    <a class="button" href="https://github.com/hisaboh/hdr-jpeg-tuner/releases/latest" data-ja="無料でダウンロード">Download for free</a>
+    <dl class="facts">
+      <div><dt data-ja="使えるファイル">Files it opens</dt><dd data-ja="ゲインマップ付きのJPEG（Ultra HDR、ISO 21496-1）。Sigma BFとfp IIのファイルで開発・確認しています。HEIC、AVIF、普通のJPEGには対応していません。">JPEGs with a gain map (Ultra HDR, ISO 21496-1). Developed and tested with files from the Sigma BF and fp II. HEIC, AVIF and ordinary JPEGs are not supported.</dd></div>
+      <div><dt>macOS</dt><dd data-ja="11以降。Apple SiliconとIntelに対応。Appleの公証を受けています。">Version 11 or later, on Apple Silicon and Intel. Signed and notarized by Apple.</dd></div>
+      <div><dt>Windows</dt><dd data-ja="x64。インストーラーは未署名のため、初回に警告が出ることがあります。「詳細情報」→「実行」で進めます。">x64. The installer isn’t signed, so Windows may warn you the first time. Choose “More info”, then “Run anyway”.</dd></div>
+      <div><dt data-ja="アプリの言語">App language</dt><dd data-ja="日本語です。">The app’s interface is in Japanese for now. The <a href="https://github.com/hisaboh/hdr-jpeg-tuner#how-to-use">English guide</a> explains each label.</dd></div>
+    </dl>
+  </section>
+</main>
+<footer><span data-ja="MITライセンスのオープンソースです。">Open source under the MIT License.</span> <a href="https://github.com/hisaboh/hdr-jpeg-tuner" data-ja="GitHubで見る">View on GitHub</a></footer>
+</body>
+</html>

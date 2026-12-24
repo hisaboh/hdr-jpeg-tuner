@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title data-ja="HDR JPEG Tuner：HDR写真のSDRを、見比べて選ぶ">HDR JPEG Tuner: choose the SDR in your HDR photos</title>
+<meta name="description" content="Compare twelve effects side by side and choose the SDR picture stored in your Ultra HDR JPEGs. Free for macOS and Windows." data-ja-content="12種類の効果を見比べて、Ultra HDR JPEGに入るSDRの絵を選べる無料アプリ（macOS / Windows）。">
+<link rel="icon" href="../assets/icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sofia+Sans+Extra+Condensed:wght@600;800&family=Sofia+Sans:wght@400;700&family=Zen+Kaku+Gothic+Antique:wght@400;700;900&display=swap">
+<link rel="stylesheet" href="../shared/base.css">
+<link rel="stylesheet" href="style.css">
+<script src="../shared/site.js" defer></script>
+<script src="page.js" defer></script>
+</head>
+<body>
+<header class="top">
+  <a class="name" href="#top">HDR JPEG Tuner</a>
+  <div class="lang" data-lang-switch role="group" aria-label="Language">
+    <button data-set-lang="en" lang="en" aria-pressed="true">English</button>
+    <button data-set-lang="ja" lang="ja" aria-pressed="false">日本語</button>
+  </div>
+  <a class="get-link" href="#download" data-ja="ダウンロード">Download</a>
+</header>
+
+<main id="top">
+  <section class="hero">
+    <h1 data-ja="1枚の写真に、<span class='nb'>13通りのSDR。</span><span class='nb'>1つ選ぶ。</span>">One photo, thirteen SDRs. Circle the one you like.</h1>
+    <div><p data-ja="HDR写真のJPEGには、HDRを表示できない画面のためのSDRの絵が入っています。HDR JPEG Tunerなら、そのSDRをカメラ任せにせず、自分で選べます。HDRの見た目は変わりません。">An HDR photo saved as a JPEG carries an SDR picture for screens that can’t show HDR. The camera normally decides how it looks. With HDR JPEG Tuner you choose, and the HDR look stays the same.</p>
+      <a class="hero-link" href="#download" data-ja="macOS / Windows版をダウンロード">Download for macOS or Windows</a></div>
+  </section>
+
+  <section class="table" aria-label="Try the effects" data-ja-aria-label="効果を試す">
+    <div class="viewer">
+      <div class="big">
+        <img id="big" src="../assets/fx/279-llf.webp" width="1200" height="800" alt="">
+        <img id="big-camera" src="../assets/fx/279-original.webp" width="1200" height="800" alt="" hidden>
+      </div>
+      <div class="caption">
+        <p id="caption" aria-live="polite"></p>
+        <button id="hold"><span data-ja="押している間、カメラのSDR">Hold to see the camera’s SDR</span> <kbd>D</kbd></button>
+      </div>
+      <div class="photos" role="group" aria-label="Photo" data-ja-aria-label="写真">
+        <button data-photo="279" aria-pressed="true"><img src="../assets/thumb/279-original.webp" alt="Lake and sky" data-ja-alt="湖と空" width="300" height="200"></button>
+        <button data-photo="311" aria-pressed="false"><img src="../assets/thumb/311-original.webp" alt="Room and window" data-ja-alt="室内と窓" width="300" height="129"></button>
+        <button data-photo="319" aria-pressed="false"><img src="../assets/thumb/319-original.webp" alt="Food" data-ja-alt="料理" width="300" height="129"></button>
+      </div>
+    </div>
+    <div class="sheet" id="sheet" role="group" aria-label="Effects" data-ja-aria-label="効果"></div>
+    <p class="note" data-ja="どれもアプリと同じ処理で作った、強さ100%の画像です。アプリでは0〜125%で調整できます。">Every frame was made with the app’s own processing at 100% strength. In the app you can set 0 to 125%.</p>
+  </section>
+
+  <section class="keep">
+    <h2 data-ja="変えるものだけ、変わる">Nothing changes unless you say so</h2>
+    <div class="cols">
+      <div>
+        <h3 data-ja="選べるもの">What you choose</h3>
+        <ul>
+          <li data-ja="SDRの効果と、その強さ">The SDR effect and how strong it is</li>
+          <li data-ja="必要なら、HDRの強さ（0〜125%）">The HDR strength, if you want to (0 to 125%)</li>
+          <li data-ja="書き出すフォルダ">The folder to export to</li>
+          <li data-ja="ゲインマップのない、普通のJPEGも一緒に書き出すか">Whether to also write plain JPEGs without a gain map</li>
+        </ul>
+      </div>
+      <div>
+        <h3 data-ja="そのまま残るもの">What stays as it was</h3>
+        <ul>
+          <li data-ja="HDRの見た目（強さを変えない限り）">The HDR look, unless you change its strength</li>
+          <li data-ja="元の写真ファイル">Your original files</li>
+          <li data-ja="ファイル名とExif">File names and Exif data</li>
+          <li data-ja="解像度とJPEGの画質設定">Resolution and JPEG quality settings</li>
+        </ul>
+      </div>
+    </div>
+    <p class="aside" data-ja="投稿先でHDRの情報が消えても、選んだSDRは残ります。">If a site strips the HDR data when you upload, the SDR you chose is still there.</p>
+  </section>
+
+  <section class="roll">
+    <div class="roll-text">
+      <h2 data-ja="フォルダ1つ分を、まとめて">Then do the whole folder</h2>
+      <p data-ja="同じ設定の写真は、1つのグループにまとまります。写真を別のグループへドラッグすると、そのグループの設定になります。">Photos with the same settings share a group. Drag a photo to another group and it takes on that group’s settings.</p>
+    </div>
+    <div class="strips">
+      <div class="strip"><p data-ja="カメラのSDRのまま">Camera’s SDR, unchanged</p><div><img src="../assets/thumb/305-original.webp" alt="Sea" data-ja-alt="海" width="300" height="129"><img src="../assets/thumb/299-original.webp" alt="Red spider lily" data-ja-alt="彼岸花" width="300" height="129"></div></div>
+      <div class="strip"><p>Laplacian 100%</p><div><img src="../assets/thumb/279-llf.webp" alt="Lake and sky" data-ja-alt="湖と空" width="300" height="200"><img src="../assets/thumb/311-llf.webp" alt="Room and window" data-ja-alt="室内と窓" width="300" height="129"></div></div>
+      <div class="strip"><p>ACES 100%</p><div><img src="../assets/thumb/319-aces.webp" alt="Food" data-ja-alt="料理" width="300" height="129"></div></div>
+    </div>
+    <ol class="steps">
+      <li><h3 data-ja="開く">Open</h3><p data-ja="写真のフォルダをウインドウにドロップします。サブフォルダの写真も読み込みます。">Drop a photo folder on the window. Subfolders are included.</p></li>
+      <li><h3 data-ja="選ぶ">Choose</h3><p data-ja="気になる写真だけ効果を選びます。設定は⌘Cと⌘Vでほかの写真にも使えます。">Pick effects for the photos that need them. Copy settings to others with ⌘C and ⌘V.</p></li>
+      <li><h3 data-ja="書き出す">Export</h3><p data-ja="変えていない写真もそのままコピーするので、投稿用のフォルダが1つできあがります。">Unchanged photos are copied as they are, so you get one complete folder to post from.</p></li>
+    </ol>
+    <img class="shot" src="../assets/app-side.webp" width="1600" height="1000" loading="lazy" alt="The app with the HDR above and the tuned SDR below" data-ja-alt="アプリの画面。上にHDR、下に調整したSDR">
+  </section>
+
+  <section class="download" id="download">
+    <h2 data-ja="ダウンロード">Download</h2>
+    <div class="dl-main">
+      <p data-ja="無料です。macOS 11以降（Apple Silicon、Intel）と、Windows（x64）で動きます。">Free, for macOS 11 or later (Apple Silicon and Intel) and Windows (x64).</p>
+      <a class="button" href="https://github.com/hisaboh/hdr-jpeg-tuner/releases/latest" data-ja="GitHubから最新版をダウンロード">Get the latest version from GitHub</a>
+    </div>
+    <div class="qa">
+      <details><summary data-ja="どのカメラの写真で使えますか？">Which cameras does it work with?</summary><p data-ja="ゲインマップ付きのJPEG（Ultra HDR、ISO 21496-1）が対象です。開発と確認はSigma BFとfp IIのファイルで行っています。HEIC、AVIF、ゲインマップのないJPEGには対応していません。">It opens JPEGs with a gain map (Ultra HDR, ISO 21496-1). It is developed and tested with files from the Sigma BF and fp II. HEIC, AVIF and JPEGs without a gain map are not supported.</p></details>
+      <details><summary data-ja="HDR対応の画面は必要ですか？">Do I need an HDR screen?</summary><p data-ja="HDRを見るには必要です。なくてもSDRの調整はできます。その場合、HDR側もSDRで表示され、注意が出ます。">You need one to see the HDR. Without it you can still tune the SDR; the HDR side is then shown in SDR, with a notice.</p></details>
+      <details><summary data-ja="アプリは英語で使えますか？">Is the app in English?</summary><p data-ja="今のところ、アプリの画面は日本語だけです。英語のREADMEに各項目の意味があります。">Not yet. The interface is in Japanese. The <a href="https://github.com/hisaboh/hdr-jpeg-tuner#how-to-use">English guide</a> gives the meaning of each label.</p></details>
+      <details><summary data-ja="Windowsで警告が出ます">Windows shows a warning</summary><p data-ja="インストーラーに署名していないためです。「詳細情報」→「実行」で進めます。">The installer isn’t signed. Choose “More info”, then “Run anyway”.</p></details>
+      <details><summary data-ja="写真はどこかに送られますか？">Are my photos sent anywhere?</summary><p data-ja="送りません。処理はすべてパソコンの中で行います。新しい版の確認のためにGitHubへ接続しますが、写真や設定は送りません。">No. All processing happens on your computer. The app contacts GitHub to check for new versions, without sending photos or settings.</p></details>
+    </div>
+  </section>
+</main>
+<footer><span data-ja="MITライセンスのオープンソースです。">Open source under the MIT License.</span> <a href="https://github.com/hisaboh/hdr-jpeg-tuner" data-ja="GitHubで見る">View on GitHub</a></footer>
+</body>
+</html>
