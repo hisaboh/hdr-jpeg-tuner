@@ -39,10 +39,12 @@ jobs:
             os: macos-latest
             rust-targets: aarch64-apple-darwin,x86_64-apple-darwin
             args: --target universal-apple-darwin --bundles app,dmg
+            updater-platforms: darwin-aarch64 darwin-x86_64
           - name: Windows (x64)
             os: windows-latest
             rust-targets: x86_64-pc-windows-msvc
             args: --bundles nsis
+            updater-platforms: windows-x86_64
     name: ${{ matrix.name }}
     runs-on: ${{ matrix.os }}
     env:
@@ -109,13 +111,33 @@ jobs:
             echo "$v=${!v}" >> "$GITHUB_ENV"
           done
 
+      # The key signs the packages the app updates itself with (ADR 0021). A release without them
+      # could not be installed by the update, so it is an error there; a trial run goes on.
+      - name: Update signing (when configured)
+        shell: bash
+        env:
+          KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+        run: |
+          if [ -n "$KEY" ]; then
+            {
+              echo "TAURI_SIGNING_PRIVATE_KEY=$KEY"
+              echo "TAURI_SIGNING_PRIVATE_KEY_PASSWORD="
+              echo "UPDATER_ARGS=--config src-tauri/tauri.release.conf.json"
+            } >> "$GITHUB_ENV"
+          elif [ "$DRY_RUN" = true ]; then
+            echo "::warning::TAURI_SIGNING_PRIVATE_KEY is not set: no update packages are made."
+          else
+            echo "::error::secret TAURI_SIGNING_PRIVATE_KEY is missing"
+            exit 1
+          fi
+
       - name: Build (trial run, no release)
         if: env.DRY_RUN == 'true'
         uses: tauri-apps/tauri-action@v1
         with:
           projectPath: app
           tauriScript: npx tauri
-          args: ${{ matrix.args }}
+          args: ${{ matrix.args }} ${{ env.UPDATER_ARGS }}
           uploadWorkflowArtifacts: true
 
       - name: Build and attach to the draft release
@@ -127,12 +149,13 @@ jobs:
         with:
           projectPath: app
           tauriScript: npx tauri
-          args: ${{ matrix.args }}
+          args: ${{ matrix.args }} ${{ env.UPDATER_ARGS }}
           tagName: ${{ env.TAG }}
           releaseName: HDR JPEG Tuner ${{ env.TAG }}
           releaseDraft: true
           prerelease: false
           generateReleaseNotes: true
+          uploadUpdaterSignatures: false  # they are in latest.json
 
       # Tauri notarizes the .app only; the .dmg itself is notarized here too, so the check made
       # when the downloaded .dmg is opened passes as well. The stapled .dmg then replaces the one
@@ -170,21 +193,25 @@ jobs:
             --data-binary @"$DMG" "https://uploads.github.com/$api/$RELEASE_ID/assets?name=$name" > /dev/null
           echo "replaced $name"
 
-      # tauri-action always attaches the .app packed as .app.tar.gz (meant for Tauri's updater,
-      # which this app does not use; there is no input to turn it off). Only the .dmg is offered.
-      - name: Remove the .app.tar.gz from the draft release
-        if: runner.os == 'macOS' && env.DRY_RUN != 'true'
+      # The installed apps read latest.json (ADR 0021): a platform missing in it would
+      # not be offered this version. Each job checks its own.
+      - name: Check latest.json in the draft release
+        if: env.DRY_RUN != 'true'
         shell: bash
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           RELEASE_ID: ${{ steps.release.outputs.releaseId }}
+          PLATFORMS: ${{ matrix.updater-platforms }}
         run: |
           api="repos/$GITHUB_REPOSITORY/releases"
-          gh api "$api/$RELEASE_ID/assets" --jq '.[] | select(.name | endswith(".app.tar.gz") or endswith(".app.tar.gz.sig")) | "\(.id) \(.name)"' |
-            while read -r asset name; do
-              gh api -X DELETE "$api/assets/$asset"
-              echo "removed $name"
-            done
+          asset=$(gh api "$api/$RELEASE_ID/assets" --jq '.[] | select(.name == "latest.json") | .id')
+          if [ -z "$asset" ]; then echo "::error::no latest.json in release $RELEASE_ID"; exit 1; fi
+          gh api -H 'Accept: application/octet-stream' "$api/assets/$asset" > latest.json
+          cat latest.json
+          for p in $PLATFORMS; do
+            jq -e --arg p "$p" --arg v "${TAG#v}" '.version == $v and (.platforms[$p].signature | length > 0)' latest.json > /dev/null ||
+              { echo "::error::$p is missing in latest.json"; exit 1; }
+          done
 
       - name: Check the macOS signature
         if: runner.os == 'macOS' && env.APPLE_CERTIFICATE != ''

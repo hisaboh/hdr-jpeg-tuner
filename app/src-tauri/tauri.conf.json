@@ -53,5 +53,17 @@
         "installMode": "currentUser"
       }
     }
+  },
+  "plugins": {
+    "updater": {
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDlGMjdBOTBFNjgwRTlCREEKUldUYW13NW9EcWtubjg5RkJkZlJ4bmlIL2M0cDE4ajhVSTNLOE9USzh2NHVCUFFRVHQ2bVlycHIK",
+      "endpoints": [
+        "https://github.com/hisaboh/hdr-jpeg-tuner/releases/latest/download/latest.json"
+      ],
+      "requireSignedVersion": true,
+      "windows": {
+        "installMode": "passive"
+      }
+    }
   }
 }

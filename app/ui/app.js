@@ -1862,8 +1862,83 @@ listen('export-done', (e) => exportDone(e.payload));
 listen('close-requested', (e) => {
   const [pending, busy] = e.payload;
   const why = busy ? '書き出しの途中です。' : `書き出していない変更が ${pending}枚あります。選んだ設定は保存されているので、次に開いたときに続きから書き出せます。`;
-  message('終了しますか？', `<p>${why}</p>`, [['キャンセル', null], ['終了する', () => invoke('quit'), true]]);
+  message('終了しますか？', `<p>${why}</p>`, [['キャンセル', () => { if (updating) showUpdating(); }], ['終了する', () => invoke('quit'), true]]);
 });
+
+// ------------------------------------------------------------------ update (ADR 0021)
+// A newer version found at start is offered by a button (welcome screen and under the thumbnails),
+// never by a dialog in the middle of the work.
+
+let newer = null;       // Versions from Rust, when there is a newer one
+let updating = null;    // progress while downloading / installing: { done, total, installing }
+
+async function checkUpdate(auto) {
+  let v;
+  try {
+    v = await invoke('update_check', { auto });
+  } catch (e) {
+    if (auto) return console.warn('update check:', e);  // offline etc.: try again at the next start
+    return updateFailed('アップデートを確認できませんでした', e);
+  }
+  newer = v.newer ? v : null;
+  for (const b of document.querySelectorAll('.update-note')) {
+    b.hidden = !newer;
+    b.textContent = newer ? `新しいバージョン ${newer.newer} があります…` : '';
+    b.onclick = updateDialog;
+  }
+  if (auto) return;
+  if (newer) updateDialog();
+  else message('最新のバージョンです', `<p>HDR JPEG Tuner ${esc(v.current)} は最新です。</p>`);
+}
+
+function updateFailed(title, e) {
+  message(title, `<p>${esc(String(e))}</p>`, [['ダウンロードページを開く', openReleasePage], ['OK', null, true]]);
+}
+
+function openReleasePage() {
+  invoke('update_page').catch((e) => message('ページを開けませんでした', esc(String(e))));
+}
+
+function updateDialog() {
+  if (exporting) return message('更新できません', '<p>書き出しが終わってから更新してください。</p>');
+  message('新しいバージョンがあります', `
+    <p>HDR JPEG Tuner ${esc(newer.newer)} が公開されています（今のバージョンは ${esc(newer.current)}）。</p>
+    <p>ダウンロードして更新し、アプリを再起動します。${S ? '写真の設定は保存されているので、再起動のあとフォルダを開き直すと続きから作業できます。' : ''}</p>
+    <p><button id="up-page">変更点を見る</button></p>`,
+  [['あとで', null], ['更新して再起動', () => startUpdate(), true]]);
+  $('up-page').onclick = openReleasePage;
+}
+
+async function startUpdate() {
+  updating = { done: 0, total: null, installing: false };
+  showUpdating();
+  try {
+    await invoke('update_install');  // comes back only when cancelled (or failed)
+    updating = null;
+    $('modal').hidden = true;
+  } catch (e) {
+    updating = null;
+    updateFailed('更新できませんでした', e);
+  }
+}
+
+function showUpdating() {
+  message('更新しています', '<div class="bar"><div id="up-fill"></div></div><p id="up-text"></p>',
+    [['中止', () => { showUpdating(); invoke('update_cancel'); }]]);
+  renderUpdating();
+}
+function renderUpdating() {
+  if (!updating || !$('up-fill')) return;
+  const { done, total, installing } = updating;
+  const mb = (n) => (n / 1e6).toFixed(1);
+  $('up-fill').style.width = `${installing ? 100 : total ? (100 * done) / total : 0}%`;
+  $('up-text').textContent = installing ? 'インストールしています… 終わるとアプリが再起動します。'
+    : `ダウンロード中 ${mb(done)}${total ? ` / ${mb(total)}` : ''} MB`;
+  if (installing) $('m-buttons').lastChild.disabled = true;
+}
+listen('update-progress', (e) => { Object.assign(updating ?? {}, e.payload); renderUpdating(); });
+listen('update-installing', () => { if (updating) updating.installing = true; renderUpdating(); });
+checkUpdate(true);
 
 // after a reload of the page the folder is still open on the Rust side: show it again;
 // otherwise open the folder given at launch, if any
@@ -1888,6 +1963,7 @@ listen('tauri://drag-drop', (e) => {
 // zoom in / out stay on the plain + and − keys (⌘= is awkward on Japanese keyboards)
 const MENU_KEYS = new Set(['z', 'a', 'o', 'e', 'c', 'v', '1', '2', '3', '4', '0', 'backspace']);
 const MENU_ACTIONS = {
+  update: () => checkUpdate(false),
   open: () => pickAndOpen(),
   export: () => exportDialog(),
   undo: () => travel(true),
@@ -1917,6 +1993,7 @@ function menuEnabled() {
   const main = open && detailShown();
   const shown = ok && main;
   return {
+    update: !exporting && $('modal').hidden,
     open: !exporting && $('modal').hidden,
     export: !!S && !exporting && !autoBusy && $('modal').hidden,
     undo: open && history.done.length > 0,

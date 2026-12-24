@@ -6,6 +6,7 @@
 mod menu;
 mod preview;
 mod store;
+mod update;
 
 use h2s_core::{Method, Source};
 use preview::{Preview, PreviewCache, RankItem};
@@ -888,7 +889,9 @@ fn quit(app: AppHandle, state: State<'_, AppState>) {
 fn main() {
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_updater::Builder::new().build())
         .manage(AppState::default())
+        .manage(update::UpdateState::default())
         .register_asynchronous_uri_scheme_protocol("h2s", |ctx, request, responder| {
             let app = ctx.app_handle().clone();
             let path = request.uri().path().to_string();
@@ -917,7 +920,7 @@ fn main() {
                 let _ = app.emit("menu", id.to_string());
             }
         })
-        .invoke_handler(tauri::generate_handler![startup_path, current_session, statuses, pick_folder, open_folder, gain_info, auto_strengths, prefetch, set_choice, set_choices, set_trashed, prepare, export_start, export_cancel, menu_state, tile_menu, quit])
+        .invoke_handler(tauri::generate_handler![startup_path, current_session, statuses, pick_folder, open_folder, gain_info, auto_strengths, prefetch, set_choice, set_choices, set_trashed, prepare, export_start, export_cancel, menu_state, tile_menu, quit, update::update_check, update::update_install, update::update_cancel, update::update_page])
         .build(tauri::generate_context!())
         .expect("error while running tauri application")
         .run(|app, event| {

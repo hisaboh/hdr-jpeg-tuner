@@ -12,6 +12,8 @@ HDR JPEG Tuner のリリースは、**バージョンのタグを push すると
 | `HDR JPEG Tuner_<版>_universal.dmg` | macOS 版（Apple Silicon と Intel の両方で動く。macOS 11 以降）。Developer ID で署名し、Apple の公証済み |
 | `HDR JPEG Tuner_<版>_x64-setup.exe` | Windows 版のインストーラー（ユーザーごとにインストール。管理者権限は不要）。署名なし |
 
+このほかに、アプリの中からの更新（[ADR 0021](adr/0021-auto-update.md)）に使うファイルも付く。`HDR JPEG Tuner_<版>_universal.app.tar.gz`（macOS の更新用パッケージ。Windows はインストーラーをそのまま使う）と `latest.json`（最新版のバージョンと署名）。**どちらも消さない**こと。
+
 ## 最初に一度だけ行う準備
 
 ### 1. Apple の配布用証明書を用意する
@@ -57,6 +59,16 @@ gh secret set APPLE_TEAM_ID -R hisaboh/hdr-jpeg-tuner
 
 書き出した `.p12` は、登録が終わったら安全な場所に移すか消す。
 
+### 3. アプリの更新に使う鍵を登録する
+
+アプリの中からの更新では、パッケージが本物かを updater の鍵で確かめる（Apple の署名とは別のもの）。公開鍵は `app/src-tauri/tauri.conf.json` の `plugins.updater.pubkey` に入っている。対になる秘密鍵（パスワードなし。`~/.tauri/hdr-jpeg-tuner.key`）を、シークレット `TAURI_SIGNING_PRIVATE_KEY` に登録する。登録していないと、リリースのビルドはエラーで止まる（お試し実行は警告だけ）。
+
+```sh
+gh secret set TAURI_SIGNING_PRIVATE_KEY -R hisaboh/hdr-jpeg-tuner < ~/.tauri/hdr-jpeg-tuner.key
+```
+
+**秘密鍵の控えを、パスワード管理ソフトなどの安全な場所に必ず保管する。** なくすと、すでに配ったアプリを更新できなくなる（シークレットからは取り出せない）。
+
 ## リリースのたびに行う手順
 
 例として 0.2.0 を出す場合。
@@ -99,7 +111,7 @@ git push origin main v0.2.0
 
 GitHub の Releases に下書きができる。公開する前に：
 
-- 配布物が2つ（`.dmg` と `-setup.exe`）付いているか。
+- 配布物（`.dmg` と `-setup.exe`）と、更新用のファイル（`.app.tar.gz` と `latest.json`）が付いているか。
 - macOS 版をダウンロードして開き、警告なしで起動するか。ターミナルでも確かめられる：
 
   ```sh
@@ -121,6 +133,8 @@ GitHub の画面で「Publish release」を押すか：
 ```sh
 gh release edit v0.2.0 --draft=false -R hisaboh/hdr-jpeg-tuner
 ```
+
+公開すると、使っている人のアプリに、次の起動から新しい版の知らせが出る。前の版のアプリを起動し、「更新して再起動」で更新できることを確かめる。公開した最新のリリースに `latest.json` がないと、知らせは出ない。
 
 ## ワークフローを試す（お試し実行）
 

@@ -144,6 +144,8 @@ Get the latest version from [Releases](https://github.com/hisaboh/hdr-jpeg-tuner
 - **macOS** (11 or later, Apple Silicon and Intel): `HDR.JPEG.Tuner_<version>_universal.dmg`. Open it and drag the app to Applications. The app is signed and notarized by Apple.
 - **Windows** (x64): `HDR.JPEG.Tuner_<version>_x64-setup.exe`. The installer is not signed, so Windows may show "Windows protected your PC" the first time; choose "More info", then "Run anyway".
 
+Versions after 1.1.0 look for a newer version when they start and show a button when there is one; choose "更新して再起動" (Update and restart) to update inside the app (on macOS also from the app menu, "アップデートを確認…" (Check for updates…)). This connects to GitHub; your photos and settings are not sent. To move on from 1.1.0 or earlier, download the new version from the link above.
+
 To see the HDR, you need a display that can show HDR.
 
 ## Building
