@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title data-ja="HDR JPEG Tuner：白より明るい写真のために">HDR JPEG Tuner: for photos that go brighter than white</title>
-<meta name="description" content="HDR photos hold light that ordinary screens can’t show. HDR JPEG Tuner keeps it, and lets you tune the SDR picture everyone else sees." data-ja-content="HDR写真には、普通の画面では表示できない明るさが入っています。それを残したまま、ほかの画面で見えるSDRを整えるアプリです。">
+<title data-ja="HDR JPEG Tuner：SDR写真を整え、HDRの明るさは残す">HDR JPEG Tuner: tune the SDR photo, keep the HDR brightness</title>
+<meta name="description" content="An Ultra HDR JPEG holds an SDR photo and an HDR photo. HDR JPEG Tuner is a free app for macOS and Windows that tunes the SDR photo and keeps the HDR brightness." data-ja-content="Ultra HDR JPEGには、SDRとHDRの写真が入っています。HDR JPEG Tunerは、HDRの明るさを残したままSDR写真を整える、無料のアプリです（macOS / Windows）。">
 <link rel="icon" href="../assets/icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -28,7 +28,7 @@
     <div class="hero-text">
       <h1 data-ja="この花には、<span class='nb'>白より明るい</span><span class='nb'>ところがある。</span>">Parts of this flower are brighter than white.</h1>
       <div>
-        <p data-ja="その明るさを表示できるのは、HDR対応の画面だけです。ほかの画面では、同じファイルに入っているSDRの絵が表示されます。HDR JPEG Tunerは、HDRの明るさを残したまま、そのSDRを整えるアプリです。">Only an HDR screen can show that light. Every other screen shows the SDR picture stored in the same file. HDR JPEG Tuner lets you tune that SDR picture and keep the light.</p>
+        <p data-ja="その明るさが見えるのは、HDR対応の画面だけです。HDR非対応の画面では、同じJPEGに入っているSDR写真が表示されます。HDR JPEG Tunerは、HDRの明るさを残したまま、SDR写真を整えるアプリです。">Only HDR screens can show that brightness. Other screens show the SDR photo stored in the same JPEG. HDR JPEG Tuner lets you tune the SDR photo and keep the HDR brightness.</p>
         <a class="button" href="https://github.com/hisaboh/hdr-jpeg-tuner/releases/latest" data-ja="macOS / Windows版をダウンロード">Download for macOS or Windows</a>
       </div>
     </div>
@@ -36,20 +36,20 @@
 
   <section class="t1">
     <h2 data-ja="1つのJPEGに、<span class='nb'>SDRとHDRの写真</span>">One JPEG, an SDR photo and an HDR photo</h2>
-    <p class="lead" data-ja="Ultra HDR JPEGの中身は、普通のSDR写真と、ゲインマップという小さな画像です。HDR対応の画面は、この2つを合わせてHDR写真を表示します。ほかの画面は、SDR写真をそのまま表示します。">An Ultra HDR JPEG holds an ordinary SDR photo and a small image called a gain map. An HDR screen combines the two and shows the HDR photo. Any other screen shows the SDR photo as it is.</p>
+    <p class="lead" data-ja="Ultra HDR JPEGに入っているのは、SDR写真と、ゲインマップという小さな画像です。HDR対応の画面は、この2つを合わせてHDR写真を表示します。HDR非対応の画面は、SDR写真だけを表示します。">An Ultra HDR JPEG stores an SDR photo and a small image called a gain map. HDR screens combine the two and show the HDR photo. Other screens show only the SDR photo.</p>
     <div class="sum">
-      <figure class="sdr"><img src="../assets/lily-camera.webp" width="800" height="343" alt="The SDR photo of the lily" data-ja-alt="彼岸花のSDR写真"><figcaption><b data-ja="SDR写真">SDR photo</b><span data-ja="ほかの画面で見える絵">What other screens show</span></figcaption></figure>
+      <figure class="sdr"><img src="../assets/lily-camera.webp" width="800" height="343" alt="The SDR photo of the lily" data-ja-alt="彼岸花のSDR写真"><figcaption><b data-ja="SDR写真">SDR photo</b><span data-ja="HDR非対応の画面で見える写真">What other screens show</span></figcaption></figure>
       <span class="op" aria-hidden="true">+</span>
-      <figure><img src="../assets/lily-gainmap.webp" width="800" height="343" alt="The gain map: the petals and stamens are lighter than the background" data-ja-alt="ゲインマップ。花びらとしべが背景より明るい"><figcaption><b data-ja="ゲインマップ">Gain map</b><span data-ja="どこをどれだけ明るくするかの記録">Where to brighten, and by how much</span></figcaption></figure>
+      <figure><img src="../assets/lily-gainmap.webp" width="1200" height="515" alt="The gain map as a heat map: petals and stamens glow orange and yellow, the background is black" data-ja-alt="ゲインマップを色で表したもの。花びらとしべはオレンジや黄色、背景は黒"><figcaption><b data-ja="ゲインマップ">Gain map</b><span data-ja="どこをどれだけ明るくするか。黄色いほど明るくします">Where to brighten, and by how much. Yellow is brightened most</span></figcaption></figure>
       <span class="op" aria-hidden="true">=</span>
-      <figure class="hdr"><img src="../assets/hdr/lily-100.jpg" width="1600" height="686" alt="The HDR photo of the lily" data-ja-alt="彼岸花のHDR写真"><figcaption><b data-ja="HDR写真">HDR photo</b><span data-ja="HDR対応の画面で見える絵">What HDR screens show</span></figcaption></figure>
+      <figure class="hdr"><img src="../assets/hdr/lily-100.jpg" width="1600" height="686" alt="The HDR photo of the lily" data-ja-alt="彼岸花のHDR写真"><figcaption><b data-ja="HDR写真">HDR photo</b><span data-ja="HDR対応の画面で見える写真">What HDR screens show</span></figcaption></figure>
     </div>
     <p class="screen" id="sum-note"></p>
   </section>
 
   <section class="t2">
-    <h2 data-ja="ほかの画面で<span class='nb'>見える絵を整える</span>">Tune what everyone else sees</h2>
-    <p class="lead" data-ja="明暗差の大きい場面では、カメラのSDRは暗い所がつぶれたり、空が白く飛んだりしがちです。境目を動かして、調整後と比べてください。">In high-contrast scenes the camera’s SDR often loses the shadows or blows out the sky. Move the divider to compare it with a tuned version.</p>
+    <h2 data-ja="SDR写真を整える">Tune the SDR photo</h2>
+    <p class="lead" data-ja="明暗差の大きい場面では、カメラのSDR写真は暗い所がつぶれたり、空が白く飛んだりしがちです。境目を動かして、調整後と比べてください。">In high-contrast scenes, the camera’s SDR photo often loses the shadows or blows out the sky. Move the divider to compare it with the tuned one.</p>
     <figure>
       <div class="cmp" style="aspect-ratio:3/2">
         <img src="../assets/lake-camera.webp" width="1600" height="1067" loading="lazy" alt="Lake and sky, camera SDR" data-ja-alt="湖と空、カメラのSDR">
@@ -57,9 +57,9 @@
         <input type="range" min="0" max="100" value="50" step="0.1" aria-label="Move the divider between the camera's SDR and the tuned SDR" data-ja-aria-label="カメラのSDRと調整後のSDRの境目を動かす">
         <div class="bar"><span class="knob"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 5v14l-8-7zM14 5v14l8-7z"/></svg></span></div>
       </div>
-      <figcaption><span data-ja="カメラのSDR">Camera’s SDR</span><span data-ja="調整後（Laplacian）">Tuned (Laplacian)</span></figcaption>
+      <figcaption><span data-ja="カメラのSDR写真">Camera’s SDR photo</span><span data-ja="調整後（Laplacian：局所コントラスト）">Tuned (Laplacian: local contrast)</span></figcaption>
     </figure>
-    <p class="after-note" data-ja="効果は12種類。写真ごとに選べて、強さは0〜125%で変えられます。">Choose from twelve effects, photo by photo, and set the strength from 0 to 125%.</p>
+    <p class="after-note" data-ja="効果は12種類。写真ごとに選び、強さを0〜125%で変えられます。">There are twelve effects. Choose one for each photo and set its strength from 0 to 125%.</p>
     <figure class="wide-l">
       <div class="cmp" style="aspect-ratio:1600/686">
         <img src="../assets/fx/311-original.webp" loading="lazy" width="1200" height="515" alt="Dark room with bright windows, camera SDR: the sky is white" data-ja-alt="暗い室内と明るい窓、カメラのSDR。空が白く飛んでいる">
@@ -67,7 +67,7 @@
         <input type="range" min="0" max="100" value="58" step="0.1" aria-label="Compare the room photo" data-ja-aria-label="室内の写真を比べる">
         <div class="bar"><span class="knob"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 5v14l-8-7zM14 5v14l8-7z"/></svg></span></div>
       </div>
-      <figcaption data-ja="Laplacian（局所コントラスト）：室内の暗さを残したまま、窓の外の雲が戻ります。">Laplacian (local contrast) brings back the clouds outside and keeps the room dark.</figcaption>
+      <figcaption data-ja="Laplacian（局所コントラスト）：室内の暗さを残したまま、窓の外の雲が見えるようになります。">Laplacian (local contrast): the clouds outside come back and the room stays dark.</figcaption>
     </figure>
     <figure class="wide-r">
       <div class="cmp" style="aspect-ratio:1600/686">
@@ -76,16 +76,16 @@
         <input type="range" min="0" max="100" value="42" step="0.1" aria-label="Compare the food photo" data-ja-aria-label="うな重の写真を比べる">
         <div class="bar"><span class="knob"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 5v14l-8-7zM14 5v14l8-7z"/></svg></span></div>
       </div>
-      <figcaption data-ja="Clear（カメラの色のまま、抜けを良く）：焼き目と照りがくっきりします。">Clear (crisper, keeps the camera’s colors) sharpens up the char and the glaze.</figcaption>
+      <figcaption data-ja="Clear（カメラの色のまま、抜けを良く）：焼き目と照りがくっきりします。">Clear (crisper, keeps the camera’s colors): the char and the glaze stand out.</figcaption>
     </figure>
-    <p class="after-note last" data-ja="SDRを変えると、アプリはHDRとの差を計算し直します。そのため、HDR対応の画面では元の明るさがそのまま戻ります。">When the SDR changes, the app works out the difference to the HDR again. On an HDR screen, the original light comes back.</p>
+    <p class="after-note last" data-ja="SDR写真を変えると、アプリがゲインマップを作り直します。だから、HDR対応の画面で見えるHDR写真は元のままです。">When you change the SDR photo, the app makes a new gain map to match. On HDR screens, the HDR photo looks the same as before.</p>
   </section>
 
   <section class="t3">
     <div class="strength">
       <div>
-        <h2 data-ja="HDRの強さも変えられます">You can change the HDR strength, too</h2>
-        <p data-ja="まぶしすぎるHDRは控えめに、物足りないHDRは強く。彼岸花で試すと、下の目盛りと写真が変わります。">Tone down an HDR that glares, or push one that feels weak. Try it on the lily: the scale and the photo both change.</p>
+        <h2 data-ja="HDRの強さを変える">Change the HDR strength</h2>
+        <p data-ja="HDR写真も調整できます。まぶしすぎるときは弱く、物足りないときは強く。彼岸花で試すと、下の目盛りと写真が変わります。">You can tune the HDR photo as well: weaker if it glares, stronger if it feels flat. Try it on the lily, and the scale and the photo below both change.</p>
       </div>
       <fieldset>
         <legend data-ja="彼岸花のHDRの強さ">HDR strength of the lily</legend>
@@ -96,21 +96,30 @@
       <div class="chart">
         <div class="axis" aria-hidden="true"><span data-ja="SDRの白">SDR white</span><span data-ja="＋1段">+1 stop</span><span data-ja="＋2段">+2 stops</span><span data-ja="＋3段">+3 stops</span></div>
         <div class="row" id="lily-row" style="--s:2.6"><i></i><b id="lily-stops"></b></div>
-        <p data-ja="1段上がるごとに、光は2倍になります。">Each stop doubles the light.</p>
+        <p data-ja="白を超える明るさを「段」で表しています。1段ごとに、明るさは2倍です。">The scale counts stops above white. Each stop is twice as bright.</p>
       </div>
       <img id="lily-2" src="../assets/hdr/lily-100.jpg" width="1600" height="686" loading="lazy" alt="Red spider lily at the chosen HDR strength" data-ja-alt="選んだHDRの強さの彼岸花">
       <p class="screen" id="screen-note" role="status"></p>
     </div>
   </section>
 
+  <section class="t3b">
+    <h2 data-ja="撮って出しの<span class='nb'>手軽さのまま</span>">Nearly as easy as straight out of camera</h2>
+    <div class="prose">
+      <p data-ja="細かく作り込む現像ソフトではありません。フォルダを開くと、どの写真もカメラのSDR写真のまま並びます。気になる写真だけ効果を選べば、強さはアプリが自動で合わせます。">This isn’t a raw developer full of controls. Open a folder and every photo starts with the camera’s SDR photo. Choose an effect only where you want one, and the app sets a suitable strength.</p>
+      <p data-ja="似た写真は、まとめて同じ設定にできます。調整が終わったら、フォルダごと書き出します。書き出し先は別のフォルダなので、元のファイルは変わりません。">Give similar photos the same settings in one go, then export the whole folder. Exports go to a separate folder, so your original files never change.</p>
+    </div>
+    <img class="shot" src="../assets/app-main.webp" width="1600" height="1000" loading="lazy" alt="The app: grouped thumbnails on the left, the HDR and SDR photos with a divider on the right" data-ja-alt="アプリの画面。左にグループ分けしたサムネイル、右に境目で分けたHDR写真とSDR写真">
+  </section>
+
   <section class="t4">
     <h2 data-ja="無料で使えます">Free to use</h2>
     <a class="button" href="https://github.com/hisaboh/hdr-jpeg-tuner/releases/latest" data-ja="macOS / Windows版をダウンロード">Download for macOS or Windows</a>
     <dl>
-      <div><dt data-ja="使える写真">Photos</dt><dd data-ja="ゲインマップ付きのJPEG（Ultra HDR、ISO 21496-1）。Sigma BFとfp IIで開発・確認しています。HEIC、AVIF、普通のJPEGは対象外です。">JPEGs with a gain map (Ultra HDR, ISO 21496-1), developed and tested with the Sigma BF and fp II. Not HEIC, AVIF or ordinary JPEGs.</dd></div>
+      <div><dt data-ja="使える写真">Photos</dt><dd data-ja="ゲインマップ付きのJPEG（Ultra HDR、ISO 21496-1）。Sigma BFとFP2で開発・確認しています。HEIC、AVIF、普通のJPEGは対象外です。">JPEGs with a gain map (Ultra HDR, ISO 21496-1), developed and tested with the Sigma BF and FP2. Not HEIC, AVIF or ordinary JPEGs.</dd></div>
       <div><dt data-ja="パソコン">Computer</dt><dd data-ja="macOS 11以降（Apple Silicon、Intel）、またはWindows（x64）。Windowsのインストーラーは未署名なので、警告が出たら「詳細情報」→「実行」を選んでください。">macOS 11 or later (Apple Silicon and Intel), or Windows (x64). The Windows installer isn’t signed: if a warning appears, choose “More info”, then “Run anyway”.</dd></div>
-      <div><dt data-ja="画面">Screen</dt><dd data-ja="HDRを見るには、HDR対応の画面が必要です。">You need an HDR screen to see the HDR.</dd></div>
-      <div><dt data-ja="言語">Language</dt><dd data-ja="アプリの画面は日本語です。">The app is in Japanese for now. The <a href="https://github.com/hisaboh/hdr-jpeg-tuner#how-to-use">English guide</a> explains each label.</dd></div>
+      <div><dt data-ja="画面">Screen</dt><dd data-ja="HDR写真を見るには、HDR対応の画面が必要です。SDR写真の調整は、HDR非対応の画面でもできます。">You need an HDR screen to see the HDR photo. You can tune the SDR photo on any screen.</dd></div>
+      <div><dt data-ja="言語">Language</dt><dd data-ja="アプリの表示は日本語です。">The app is in Japanese for now. The <a href="https://github.com/hisaboh/hdr-jpeg-tuner#how-to-use">English guide</a> explains each label.</dd></div>
     </dl>
     <footer><span data-ja="MITライセンスのオープンソースです。">Open source under the MIT License.</span> <a href="https://github.com/hisaboh/hdr-jpeg-tuner" data-ja="GitHubで見る">View on GitHub</a></footer>
   </section>
