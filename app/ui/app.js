@@ -1089,7 +1089,7 @@ function exportDialog() {
   const chk = (id, label, sub) => `<label class="check"><input type="checkbox" id="${id}"><span>${label}<small>${sub}</small></span></label>`;
   message('書き出し', `
     <p class="ex-label">書き出し先</p>
-    <div class="ex-dest"><span class="ex-path" id="ex-path"></span><button id="ex-change">変更…</button></div>
+    <div class="ex-dest"><span class="ex-path" id="ex-path"><bdi dir="ltr"></bdi></span><button id="ex-change">変更…</button></div>
     <div class="ex-checks">
       ${chk('ex-only', '変更した画像だけ書き出す', '初期値のままの画像は書き出しません（一度書き出した画像は対象のまま）')}
       ${chk('ex-sdr', 'SDR画像も書き出す', '書き出し先の「SDR」フォルダに、ゲインマップのない普通のJPEGも書き出します')}
@@ -1099,7 +1099,7 @@ function exportDialog() {
   [['キャンセル', null], ['書き出す', () => startExport(o, false), true]]);
   const go = $('m-buttons').lastChild;
   const refresh = () => {
-    $('ex-path').textContent = o.output;
+    $('ex-path').firstChild.textContent = o.output;
     $('ex-path').title = o.output;
     const n = S.files.filter((f) => needsExport(f, o)).length;
     const trashed = S.files.filter((f) => f.choice.trashed).length;

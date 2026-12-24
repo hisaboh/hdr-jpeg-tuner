@@ -255,6 +255,7 @@ img:not(.hdr) { dynamic-range-limit: standard; }
 
 /* export dialog */
 .ex-dest { display: flex; align-items: center; gap: 8px; margin: 2px 0 14px; }
+/* rtl cuts a long path at its start, so the folder name stays visible; the <bdi> inside keeps the path itself ltr */
 .ex-path { flex: 1; min-width: 0; font-size: 12px; padding: 6px 8px; background: var(--panel-2); border: 1px solid var(--line); border-radius: 6px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; direction: rtl; text-align: left; }
 .ex-label { font-weight: 600; margin: 0 0 4px; }
 .ex-checks { display: flex; flex-direction: column; gap: 8px; margin: 0 0 14px; }
