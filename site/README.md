@@ -10,3 +10,5 @@ Preview: `python3 -m http.server 8000 --directory site`, then open <http://local
 - **Fonts**: loaded from Google Fonts.
 
 `archive/` keeps two earlier patterns, `a/` (Viewing booth) and `c/` (Brighter than white). They share the assets above and are marked `noindex`.
+
+Merging a change of `site/` to main publishes it to <https://hisaboh.github.io/hdr-jpeg-tuner/> (`.github/workflows/pages.yml`).
