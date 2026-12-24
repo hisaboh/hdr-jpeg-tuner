@@ -25,7 +25,12 @@ section { padding: clamp(80px, 10vw, 160px) var(--pad); }
 .more { display: inline-block; margin-top: 28px; font-weight: 600; text-underline-offset: 6px; }
 /* the photo's own black runs into the page */
 .lily { width: calc(100% + var(--pad) * 2); max-width: none; margin: -20px calc(var(--pad) * -1) 0; max-height: 66vh; object-fit: cover; dynamic-range-limit: no-limit; }
-.hero-text { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(300px, 1fr); gap: clamp(24px, 5vw, 88px); align-items: end; margin-top: 28px; }
+.hero-text { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(300px, 1fr); gap: clamp(24px, 5vw, 88px); align-items: start; margin-top: 28px; }
+/* the first line of the text level with the top of the headline's letters */
+.hero-text > div { padding-top: .2vw; }
+:lang(ja) .hero-text > div { padding-top: .7vw; }
+.button.free { font-size: 25px; padding: 17px 38px; }
+.terms { margin-top: 14px; font-size: 17px; }
 .button { display: inline-block; margin-top: 26px; padding: 14px 28px; background: #fff; color: var(--dark); text-decoration: none; font-weight: 600; border-radius: 99px; }
 .button:hover { background: var(--t3); }
 .t4 .button { background: var(--t2); color: #fff; }
