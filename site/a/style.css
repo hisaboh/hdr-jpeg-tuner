@@ -51,7 +51,7 @@ section { padding-top: clamp(88px, 12vw, 184px); }
 .wide-l figcaption { padding-left: var(--pad); }
 
 .app { padding-inline: var(--pad); }
-.shot { width: 100%; border-radius: 1.3% / 2.08%; margin-top: 44px; }
+.shot { width: 100%; border-radius: 1.3% / 2.24%; margin-top: 44px; }
 .app dl { display: grid; grid-template-columns: repeat(4, 1fr); gap: 32px clamp(20px, 3vw, 48px); margin-top: 36px; }
 dt { font-weight: 600; margin-bottom: 4px; }
 .app dd, .facts dd { font-size: 16px; }
