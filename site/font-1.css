@@ -1,0 +1,10 @@
+/* Gothic: one clean sans, medium-weight headlines set tight, less rounded buttons */
+body { font-family: "Albert Sans", "Zen Kaku Gothic New", sans-serif; font-size: 18px; }
+:lang(ja) body { font-family: "Albert Sans", "Zen Kaku Gothic New", sans-serif; font-size: 17px; line-height: 1.85; }
+h1, h2 { font-weight: 500; letter-spacing: -.035em; }
+h1 { font-size: clamp(42px, 6.2vw, 102px); }
+h2 { font-size: clamp(34px, 4.6vw, 74px); }
+:lang(ja) :is(h1, h2) { font-weight: 500; letter-spacing: -.01em; line-height: 1.28; }
+:lang(ja) h1 { font-size: clamp(33px, 4.7vw, 76px); }
+:lang(ja) h2 { font-size: clamp(28px, 3.7vw, 58px); }
+.button { border-radius: 10px; }

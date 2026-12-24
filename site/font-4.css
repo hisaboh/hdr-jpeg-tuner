@@ -1,0 +1,26 @@
+/* Technical: one engineered sans, smaller headlines, heading left and explanation right as in a manual */
+body { font-family: "IBM Plex Sans", "IBM Plex Sans JP", sans-serif; font-size: 17px; }
+:lang(ja) body { font-family: "IBM Plex Sans", "IBM Plex Sans JP", sans-serif; font-size: 16px; line-height: 1.85; }
+h1, h2 { font-weight: 500; letter-spacing: -.03em; }
+h1 { font-size: clamp(38px, 5.2vw, 84px); line-height: 1.06; }
+h2 { font-size: clamp(30px, 3.4vw, 54px); line-height: 1.12; }
+h3 { font-weight: 500; }
+:lang(ja) :is(h1, h2) { font-weight: 500; letter-spacing: -.01em; line-height: 1.32; }
+:lang(ja) h1 { font-size: clamp(31px, 4vw, 64px); }
+:lang(ja) h2 { font-size: clamp(26px, 2.8vw, 44px); }
+.button { border-radius: 4px; font-weight: 500; }
+.row b, .axis { font-variant-numeric: tabular-nums; }
+@media (min-width: 821px) {
+  .lily { width: 100%; margin: 14px 0 0; }
+  .hero-text, .strength, .prose, .t4 dl { column-gap: clamp(24px, 4vw, 64px); }
+  .hero-text { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .t1, .t2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: clamp(24px, 4vw, 64px); }
+  .t1 > *, .t2 > * { grid-column: 1 / -1; min-width: 0; }
+  .t1 > h2, .t2 > h2 { grid-column: 1; }
+  .t1 > .lead, .t2 > .lead, .t2 > .after-note { grid-column: 2; margin-top: .3em; }
+  .t2 > .after-note { margin-top: 32px; }
+  .t2 figure { margin-inline: 0; }
+  .t2 figcaption, .t2 .wide-l figcaption { padding-inline: 0; }
+  .t2 .wide-l { grid-column: 1; margin-inline: 0; }
+  .t2 .wide-r { grid-column: 2; margin-inline: 0; }
+}

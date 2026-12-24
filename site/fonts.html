@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title data-ja="フォントの比較">Font patterns</title>
+<link rel="icon" href="assets/icon.png">
+<link rel="stylesheet" href="shared/base.css">
+<script src="shared/site.js" defer></script>
+<style>
+body { font: 16px/1.6 system-ui, "Hiragino Sans", "Yu Gothic UI", sans-serif; padding: 24px clamp(20px, 4vw, 56px) 64px; }
+header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 28px; }
+h1 { font-size: 26px; }
+ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 380px), 1fr)); gap: 40px 28px; }
+.view { aspect-ratio: 1440 / 1130; overflow: hidden; border: 1px solid #000; background: #000; }
+iframe { width: 1440px; height: 1130px; border: 0; transform-origin: 0 0; pointer-events: none; }
+h2 { font-size: 20px; margin-top: 12px; }
+.names { color: #595959; font-size: 14px; }
+</style>
+</head>
+<body>
+<header><h1 data-ja="フォントの比較">Font patterns</h1>
+  <div class="lang" data-lang-switch role="group" aria-label="Language">
+    <button data-set-lang="en" lang="en" aria-pressed="true">English</button>
+    <button data-set-lang="ja" lang="ja" aria-pressed="false">日本語</button>
+  </div></header>
+<ul>
+  <li><div class="view"><iframe data-src="index.html" tabindex="-1" aria-hidden="true" title="Current"></iframe></div>
+    <h2><a href="index.html" data-keep-lang data-ja="現在">Current</a></h2><p data-ja="細めの明朝体。静かな印象。">Light Mincho and a book serif.</p><p class="names">Spectral, Shippori Mincho</p></li>
+  <li><div class="view"><iframe data-src="font-1.html" tabindex="-1" aria-hidden="true" title="1. Gothic"></iframe></div>
+    <h2><a href="font-1.html" data-keep-lang data-ja="1. ゴシック">1. Gothic</a></h2><p data-ja="すっきりとした、道具らしい印象。">Clean and tool-like.</p><p class="names">Albert Sans, Zen Kaku Gothic New</p></li>
+  <li><div class="view"><iframe data-src="font-2.html" tabindex="-1" aria-hidden="true" title="2. Poster"></iframe></div>
+    <h2><a href="font-2.html" data-keep-lang data-ja="2. ポスター">2. Poster</a></h2><p data-ja="極太の見出しを花に重ねた、力強い印象。">Heavy headlines, laid over the flower.</p><p class="names">Dela Gothic One, Zen Kaku Gothic New</p></li>
+  <li><div class="view"><iframe data-src="font-3.html" tabindex="-1" aria-hidden="true" title="3. Antique"></iframe></div>
+    <h2><a href="font-3.html" data-keep-lang data-ja="3. アンティーク">3. Antique</a></h2><p data-ja="中央揃えで、写真集の扉のような印象。">Centered, like the title page of a photo book.</p><p class="names">Bodoni Moda, Zen Antique, Zen Old Mincho</p></li>
+  <li><div class="view"><iframe data-src="font-4.html" tabindex="-1" aria-hidden="true" title="4. Technical"></iframe></div>
+    <h2><a href="font-4.html" data-keep-lang data-ja="4. テクニカル">4. Technical</a></h2><p data-ja="左右2段組みの、カメラの説明書のような印象。">Two columns, like a camera manual.</p><p class="names">IBM Plex Sans, IBM Plex Sans JP</p></li>
+</ul>
+<script>
+const fit = () => document.querySelectorAll('.view').forEach((v) => { v.firstElementChild.style.transform = `scale(${v.clientWidth / 1440})`; });
+addEventListener('resize', fit); fit();
+document.addEventListener('langchange', (e) => document.querySelectorAll('iframe').forEach((f) => { f.src = f.dataset.src + (e.detail === 'ja' ? '?lang=ja' : ''); }));
+</script>
+</body>
+</html>
